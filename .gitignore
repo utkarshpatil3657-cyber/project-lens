@@ -1,0 +1,24 @@
+# Environment
+.env
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.sqlite3
+
+# Django
+staticfiles/
+media/uploads/
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Design skill working files
+.hallmark/preflight.json

@@ -1,0 +1,21 @@
+<nav class="bottom-nav" aria-label="Mobile navigation">
+  <a class="bottom-nav__link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'diary:dashboard' %}">
+    <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+    Today
+  </a>
+  <a class="bottom-nav__link {% if request.resolver_match.url_name == 'diary_today' or request.resolver_match.url_name == 'diary_day' %}is-active{% endif %}" href="{% url 'diary:diary_today' %}">
+    <i class="bi bi-journal-text" aria-hidden="true"></i>
+    Diary
+  </a>
+  <a class="bottom-nav__link bottom-nav__link--add" href="{% url 'diary:add_food' today|date:'Y-m-d' %}" aria-label="Log food">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+  </a>
+  <a class="bottom-nav__link {% if request.resolver_match.namespace == 'foods' %}is-active{% endif %}" href="{% url 'foods:list' %}">
+    <i class="bi bi-basket" aria-hidden="true"></i>
+    Foods
+  </a>
+  <a class="bottom-nav__link {% if request.resolver_match.url_name == 'analytics' %}is-active{% endif %}" href="{% url 'diary:analytics' %}">
+    <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+    Progress
+  </a>
+</nav>

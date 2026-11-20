@@ -1,0 +1,54 @@
+{% load humanize nutrilife %}
+<div class="water-card card" id="water">
+  <div class="water-top">
+    <i class="bi bi-droplet-half water-icon" aria-hidden="true"></i>
+    <div>
+      <div class="water-value">{{ totals.water_ml|intcomma }} <span>ml of {{ targets.water_ml|intcomma }} ml</span></div>
+      <p class="tiny muted">{{ progress.water_ml }}% of today's water goal</p>
+    </div>
+  </div>
+
+  <div class="water-meter" role="img" aria-label="{{ totals.water_ml }} of {{ targets.water_ml }} millilitres">
+    <div class="water-meter__fill" style="--value: {{ progress.water_ml }}"></div>
+  </div>
+
+  <div class="water-actions">
+    <form method="post" action="{% url 'diary:water_add' %}">
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">
+      <input type="hidden" name="amount_ml" value="{{ profile.cup_size_ml }}">
+      <button class="btn btn--secondary btn--sm" type="submit">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ profile.cup_size_ml }} ml
+      </button>
+    </form>
+    <form method="post" action="{% url 'diary:water_add' %}">
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">
+      <input type="hidden" name="amount_ml" value="500">
+      <button class="btn btn--secondary btn--sm" type="submit">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> 500 ml
+      </button>
+    </form>
+  </div>
+
+  <form class="water-form" method="post" action="{% url 'diary:water_add' %}">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">
+    <label class="visually-hidden" for="water-amount">Water in millilitres</label>
+    <input class="form-control form-control-sm" id="water-amount" type="number" name="amount_ml" min="50" max="2000" step="50" placeholder="Custom ml" required>
+    <button class="btn btn--secondary btn--sm" type="submit">Add</button>
+  </form>
+
+  {% if water_logs %}
+    <div class="water-logs">
+      {% for log in water_logs %}
+        <span class="water-log">{{ log.amount_ml }} ml</span>
+      {% endfor %}
+    </div>
+    <form method="post" action="{% url 'diary:water_undo' %}" class="mt-2">
+      {% csrf_token %}
+      <input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">
+      <button class="btn--link" type="submit">Undo the last glass</button>
+    </form>
+  {% endif %}
+</div>

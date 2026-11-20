@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Add food · {{ date|date:"j F" }} · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Add food</h1>
+    <p class="page-sub">Adding to <strong>{{ meal_label }}</strong> on {{ date|date:"l, j F" }}. Pick a food, then set the portion on the next screen.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="{% url 'diary:diary_day' date|date:'Y-m-d' %}">Back to diary</a>
+  </div>
+</div>
+
+<div class="chip-row mb-3" role="tablist" aria-label="Choose a meal">
+  {% for key, label in meal_choices %}
+    <a class="chip {% if meal_type == key %}is-active{% endif %}"
+       role="tab"
+       aria-selected="{% if meal_type == key %}true{% else %}false{% endif %}"
+       href="?meal={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if active_category %}&category={{ active_category }}{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+<form class="search-bar mb-3" method="get" role="search">
+  <input type="hidden" name="meal" value="{{ meal_type }}">
+  <div class="search-bar__icon">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <label class="visually-hidden" for="add-search">Search foods</label>
+    <input class="form-control" id="add-search" type="search" name="q" value="{{ query }}" placeholder="Search the food library">
+  </div>
+  {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+  <button class="btn btn--secondary" type="submit">Search</button>
+</form>
+
+<div class="chip-row mb-3">
+  <a class="chip {% if not active_category %}is-active{% endif %}" href="?meal={{ meal_type }}{% if query %}&q={{ query|urlencode }}{% endif %}">All</a>
+  {% for category in categories %}
+    <a class="chip {% if active_category == category.slug %}is-active{% endif %}" href="?meal={{ meal_type }}{% if query %}&q={{ query|urlencode }}{% endif %}&category={{ category.slug }}">
+      <i class="bi {{ category.icon }}" aria-hidden="true"></i> {{ category.name }}
+    </a>
+  {% endfor %}
+</div>
+
+<section class="card" aria-label="Foods">
+  {% if foods %}
+    <div class="food-list">
+      {% for food in foods %}
+        <div class="food-row">
+          <div>
+            <a class="food-row__name" href="{% url 'diary:log_food' date|date:'Y-m-d' food.slug %}?meal={{ meal_type }}">{{ food.name }}</a>
+            <p class="food-row__meta">{{ food.serving_label }} · {{ food.category.name }}</p>
+          </div>
+          <div class="food-row__macros">
+            <span>P {{ food.protein_g|grams }} g</span>
+            <span>C {{ food.carbs_g|grams }} g</span>
+            <span>F {{ food.fat_g|grams }} g</span>
+          </div>
+          <div class="food-row__figures">
+            <span class="food-row__kcal">{{ food.calories|kcal }}<span> kcal / 100 g</span></span>
+            <a class="btn btn--secondary btn--sm" href="{% url 'diary:log_food' date|date:'Y-m-d' food.slug %}?meal={{ meal_type }}">
+              Choose
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty" style="border: 0;">
+      <i class="bi bi-search empty__icon" aria-hidden="true"></i>
+      <p class="empty__title">Nothing matches “{{ query }}”</p>
+      <p class="empty__text">Try a shorter search, or browse all categories.</p>
+      <a class="btn btn--secondary" href="?meal={{ meal_type }}">Show all foods</a>
+    </div>
+  {% endif %}
+</section>
+
+{% include "partials/pagination.html" with page_obj=page_obj querystring=querystring %}
+
+<p class="source-note mt-4">
+  <i class="bi bi-info-circle" aria-hidden="true"></i>
+  {{ total_foods }} food{{ total_foods|pluralize }} shown for your diet preference. Values are per 100 g and scale with the portion you log.
+</p>
+{% endblock %}

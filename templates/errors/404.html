@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found · NutriLife{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <p class="error-code">404</p>
+  <h1 class="error-title">That page is not on the menu</h1>
+  <p class="error-text">The link may be old, or the food may have been renamed. The library and your diary are both still where you left them.</p>
+  <div class="form-actions" style="justify-content: center;">
+    <a class="btn btn--primary" href="{% url 'diary:dashboard' %}">Back to your day</a>
+    <a class="btn btn--secondary" href="{% url 'foods:list' %}">Food library</a>
+  </div>
+</div>
+{% endblock %}

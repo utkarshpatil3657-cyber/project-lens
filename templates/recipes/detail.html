@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}{{ recipe.title }} · NutriLife{% endblock %}
+{% block description %}{{ recipe.summary }} {{ recipe.calories }} kcal per serving, {{ recipe.protein_g|grams }} g protein.{% endblock %}
+
+{% block content %}
+<nav class="tiny muted mb-3" aria-label="Breadcrumb">
+  <a href="{% url 'recipes:list' %}">Recipes</a>
+  <span aria-hidden="true">/</span>
+  <a href="{% url 'recipes:list' %}?meal={{ recipe.meal_type }}">{{ recipe.get_meal_type_display }}</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ recipe.title }}</span>
+</nav>
+
+<div class="recipe-hero">
+  <div class="recipe-hero__media">
+    {% if recipe.photo_url %}
+      <img src="{{ recipe.photo_url }}" alt="{{ recipe.title }}" width="800" height="600">
+      {% if recipe.image_credit %}
+        <p class="recipe-hero__credit">Photo: {{ recipe.image_credit }} via Wikimedia Commons.</p>
+      {% endif %}
+    {% else %}
+      <div class="recipe-card__placeholder" style="aspect-ratio: 4 / 3;">
+        <i class="bi bi-journal-richtext" aria-hidden="true"></i>
+        <span>{{ recipe.title }}</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="chip-row">
+      <span class="tag">{{ recipe.get_meal_type_display }}</span>
+      <span class="tag tag--neutral">{{ recipe.get_diet_type_display }}</span>
+      {% for tag in recipe.tag_list %}
+        <span class="tag tag--neutral">{{ tag }}</span>
+      {% endfor %}
+    </div>
+
+    <h1 class="recipe-hero__title mt-3">{{ recipe.title }}</h1>
+    <p class="recipe-hero__summary">{{ recipe.summary }}</p>
+    {% if recipe.description %}
+      <p class="small muted mt-3">{{ recipe.description }}</p>
+    {% endif %}
+
+    <div class="recipe-facts">
+      <div class="recipe-fact">
+        <p class="recipe-fact__value">{{ recipe.total_minutes }}</p>
+        <p class="recipe-fact__label">Minutes total</p>
+      </div>
+      <div class="recipe-fact">
+        <p class="recipe-fact__value">{{ recipe.servings }}</p>
+        <p class="recipe-fact__label">Serving{{ recipe.servings|pluralize }}</p>
+      </div>
+      <div class="recipe-fact">
+        <p class="recipe-fact__value">{{ recipe.calories }}</p>
+        <p class="recipe-fact__label">kcal per serving</p>
+      </div>
+      <div class="recipe-fact">
+        <p class="recipe-fact__value">{{ recipe.protein_g|grams }} g</p>
+        <p class="recipe-fact__label">Protein per serving</p>
+      </div>
+    </div>
+
+    <div class="form-actions mt-4">
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'recipes:favourite' recipe.slug %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn {% if is_favourite %}btn--primary{% else %}btn--secondary{% endif %}" type="submit">
+            <i class="bi {% if is_favourite %}bi-bookmark-heart-fill{% else %}bi-bookmark-heart{% endif %}" aria-hidden="true"></i>
+            {% if is_favourite %}Saved to your recipes{% else %}Save this recipe{% endif %}
+          </button>
+        </form>
+      {% else %}
+        <a class="btn btn--primary" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Sign in to save it</a>
+      {% endif %}
+      <a class="btn btn--ghost" href="{% url 'recipes:list' %}">All recipes</a>
+    </div>
+
+    <p class="source-note mt-4">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      Nutrition is estimated per serving from the ingredient list. Cook times assume a domestic stove and a 220 C oven where relevant.
+    </p>
+  </div>
+</div>
+
+<div class="recipe-body">
+  <section class="card" aria-labelledby="ingredients-title">
+    <h2 class="section-title" id="ingredients-title">Ingredients</h2>
+    <p class="section-sub">For {{ recipe.servings }} serving{{ recipe.servings|pluralize }}.</p>
+    <ul class="ingredient-list mt-3">
+      {% for ingredient in recipe.ingredient_list %}
+        <li>{{ ingredient }}</li>
+      {% endfor %}
+    </ul>
+
+    <h2 class="section-title mt-4">Per serving</h2>
+    <div class="nutrition-strip mt-2">
+      <div class="nutrition-cell">
+        <p class="nutrition-cell__value">{{ recipe.calories }}</p>
+        <p class="nutrition-cell__label">kcal</p>
+      </div>
+      <div class="nutrition-cell">
+        <p class="nutrition-cell__value">{{ recipe.protein_g|grams }} g</p>
+        <p class="nutrition-cell__label">Protein</p>
+      </div>
+      <div class="nutrition-cell">
+        <p class="nutrition-cell__value">{{ recipe.carbs_g|grams }} g</p>
+        <p class="nutrition-cell__label">Carbs</p>
+      </div>
+      <div class="nutrition-cell">
+        <p class="nutrition-cell__value">{{ recipe.fat_g|grams }} g</p>
+        <p class="nutrition-cell__label">Fat</p>
+      </div>
+    </div>
+    <p class="source-note mt-3">
+      <i class="bi bi-journal-text" aria-hidden="true"></i>
+      Fibre {{ recipe.fibre_g|grams }} g per serving. Estimated from ingredient quantities, not a laboratory analysis.
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="method-title">
+    <h2 class="section-title" id="method-title">Method</h2>
+    <p class="section-sub">{{ recipe.prep_minutes }} min prep, {{ recipe.cook_minutes }} min cooking.</p>
+    <ol class="step-list mt-3">
+      {% for step in recipe.step_list %}
+        <li>{{ step }}</li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+
+{% if related %}
+  <section class="section">
+    <div class="section-head">
+      <div class="section-head__text">
+        <h2 class="section-title">More {{ recipe.get_meal_type_display|lower }} ideas</h2>
+      </div>
+      <a class="btn btn--ghost btn--sm section-head__action" href="{% url 'recipes:list' %}?meal={{ recipe.meal_type }}">See all</a>
+    </div>
+    <div class="recipe-grid">
+      {% for item in related %}
+        <article class="recipe-card">
+          <div class="recipe-card__body">
+            <h3 class="recipe-card__title"><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h3>
+            <p class="recipe-card__summary">{{ item.summary }}</p>
+            <div class="chip-row"><span class="tag">{{ item.get_meal_type_display }}</span></div>
+            <div class="recipe-card__meta">
+              <span><i class="bi bi-clock" aria-hidden="true"></i> {{ item.total_minutes }} min</span>
+              <span><i class="bi bi-fire" aria-hidden="true"></i> {{ item.calories }} kcal</span>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Food library · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Food library</h1>
+    <p class="page-sub">{{ total_foods }} food{{ total_foods|pluralize }} with per-100 g values, including the dishes you eat at home. Every row names its source.</p>
+  </div>
+  {% if user.is_authenticated %}
+    <div class="page-actions">
+      <a class="btn btn--primary" href="{% url 'diary:add_food' today|date:'Y-m-d' %}">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Add to today
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<form class="stack" method="get" role="search">
+  <div class="search-bar">
+    <div class="search-bar__icon">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="visually-hidden" for="food-search">Search foods</label>
+      <input class="form-control" id="food-search" type="search" name="q" value="{{ query }}" placeholder="Search roti, dal, poha, paneer…">
+    </div>
+    <label class="visually-hidden" for="food-sort">Sort by</label>
+    <select class="form-select" id="food-sort" name="sort" style="max-width: 190px;">
+      <option value="name" {% if sort == "name" %}selected{% endif %}>Name, A to Z</option>
+      <option value="calories_low" {% if sort == "calories_low" %}selected{% endif %}>Calories, low first</option>
+      <option value="calories_high" {% if sort == "calories_high" %}selected{% endif %}>Calories, high first</option>
+      <option value="protein" {% if sort == "protein" %}selected{% endif %}>Protein, high first</option>
+      <option value="recent" {% if sort == "recent" %}selected{% endif %}>Recently added</option>
+    </select>
+    {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
+    {% if diet %}<input type="hidden" name="diet" value="{{ diet }}">{% endif %}
+    <button class="btn btn--secondary" type="submit">Search</button>
+  </div>
+
+  <div class="chip-row">
+    <a class="chip {% if not active_category %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if diet %}diet={{ diet }}&{% endif %}sort={{ sort }}">
+      <i class="bi bi-grid" aria-hidden="true"></i> All foods
+    </a>
+    {% for category in categories %}
+      <a class="chip {% if active_category.slug == category.slug %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if diet %}diet={{ diet }}&{% endif %}sort={{ sort }}&category={{ category.slug }}">
+        <i class="bi {{ category.icon }}" aria-hidden="true"></i> {{ category.name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="chip-row">
+    <a class="chip {% if not diet %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if active_category %}category={{ active_category.slug }}&{% endif %}sort={{ sort }}">Any diet</a>
+    <a class="chip {% if diet == 'vegan' %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if active_category %}category={{ active_category.slug }}&{% endif %}sort={{ sort }}&diet=vegan">Vegan</a>
+    <a class="chip {% if diet == 'vegetarian' %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if active_category %}category={{ active_category.slug }}&{% endif %}sort={{ sort }}&diet=vegetarian">Vegetarian</a>
+    <a class="chip {% if diet == 'eggetarian' %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if active_category %}category={{ active_category.slug }}&{% endif %}sort={{ sort }}&diet=eggetarian">With egg</a>
+    <a class="chip {% if diet == 'non_vegetarian' %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}&{% endif %}{% if active_category %}category={{ active_category.slug }}&{% endif %}sort={{ sort }}&diet=non_vegetarian">Non-vegetarian</a>
+  </div>
+</form>
+
+{% if query or active_category or diet %}
+  <p class="page-sub mt-3">
+    {% if query %}Matching “{{ query }}”. {% endif %}
+    {% if active_category %}{{ active_category.name }}. {% endif %}
+    {% if diet %}{{ diet|title }} only. {% endif %}
+    <a href="{% url 'foods:list' %}">Clear filters</a>.
+  </p>
+{% endif %}
+
+<section class="card mt-4" aria-label="Foods">
+  {% if foods %}
+    <div class="food-list">
+      {% for food in foods %}
+        <div class="food-row">
+          <div>
+            <a class="food-row__name" href="{{ food.get_absolute_url }}">{{ food.name }}</a>
+            <p class="food-row__meta">
+              <span class="food-cat"><i class="bi {{ food.category.icon }}" aria-hidden="true"></i> {{ food.category.name }}</span>
+              · {{ food.serving_label }}
+            </p>
+          </div>
+          <div class="food-row__macros">
+            <span>P {{ food.protein_g|grams }} g</span>
+            <span>C {{ food.carbs_g|grams }} g</span>
+            <span>F {{ food.fat_g|grams }} g</span>
+            <span>Fibre {{ food.fibre_g|grams }} g</span>
+          </div>
+          <div class="food-row__figures">
+            <span class="food-row__kcal">{{ food.calories|kcal }}<span> kcal / 100 g</span></span>
+            {% if user.is_authenticated %}
+              <a class="btn btn--secondary btn--sm" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Log
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty" style="border: 0; padding: var(--space-xl) var(--space-md);">
+      <i class="bi bi-search empty__icon" aria-hidden="true"></i>
+      <p class="empty__title">No food matches that</p>
+      <p class="empty__text">Try a shorter word, or clear the category and diet filters.</p>
+      <a class="btn btn--secondary" href="{% url 'foods:list' %}">Clear filters</a>
+    </div>
+  {% endif %}
+</section>
+
+{% include "partials/pagination.html" with page_obj=page_obj querystring=querystring %}
+
+<p class="source-note mt-4">
+  <i class="bi bi-info-circle" aria-hidden="true"></i>
+  Values are per 100 g. Dishes marked as estimates are home-style averages; published values come from IFCT 2017 or USDA FoodData Central. Portion maths is proportional.
+</p>
+{% endblock %}

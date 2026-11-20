@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Your profile · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Your profile</h1>
+    <p class="page-sub">The details behind your targets, and what you have logged so far.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--secondary" href="{% url 'accounts:settings' %}">
+      <i class="bi bi-sliders" aria-hidden="true"></i> Preferences
+    </a>
+    <a class="btn btn--primary" href="{% url 'accounts:profile_edit' %}">
+      <i class="bi bi-pencil" aria-hidden="true"></i> Edit profile
+    </a>
+  </div>
+</div>
+
+<div class="grid-sidebar">
+  <div class="dash-main">
+    <section class="card">
+      <div class="profile-head">
+        <span class="avatar avatar--lg">
+          {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="" width="72" height="72">
+          {% else %}
+            {{ profile.initials }}
+          {% endif %}
+        </span>
+        <div class="profile-id">
+          <h2 class="profile-name">{{ profile.display_name }}</h2>
+          <p class="profile-meta">@{{ user.username }} · {{ user.email }}</p>
+          <p class="profile-meta">
+            {% if profile.age %}{{ profile.age }} years{% else %}Age not set{% endif %}
+          </p>
+          <p class="profile-meta">{{ profile.get_goal_display }}, {{ profile.get_dietary_preference_display }}</p>
+        </div>
+      </div>
+
+      <div class="nutrition-strip mt-4">
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ stats.days_logged }}</p>
+          <p class="nutrition-cell__label">Days with food</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ stats.meals_logged }}</p>
+          <p class="nutrition-cell__label">Meals logged</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ stats.items_logged }}</p>
+          <p class="nutrition-cell__label">Food entries</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ stats.water_logged|intcomma }}<span class="tiny muted"> ml</span></p>
+          <p class="nutrition-cell__label">Water logged</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title">Body and targets</h2>
+          <p class="section-sub">Used for the calorie estimate</p>
+        </div>
+        <a class="btn btn--ghost btn--sm section-head__action" href="{% url 'accounts:profile_edit' %}">Change</a>
+      </div>
+      <div class="definition-list">
+        <div class="definition-list__row"><dt>Height</dt><dd>{% if profile.height_cm %}{{ profile.height_cm|grams }} cm{% else %}Not set{% endif %}</dd></div>
+        <div class="definition-list__row"><dt>Weight</dt><dd>{% if profile.weight_kg %}{{ profile.weight_kg|grams }} kg{% else %}Not set{% endif %}</dd></div>
+        <div class="definition-list__row"><dt>BMI</dt><dd>{% if profile.bmi %}{{ profile.bmi }} · {{ profile.bmi_label }}{% else %}Add height and weight{% endif %}</dd></div>
+        <div class="definition-list__row"><dt>Activity</dt><dd>{{ profile.get_activity_level_display }}</dd></div>
+        <div class="definition-list__row"><dt>Goal</dt><dd>{{ profile.get_goal_display }}</dd></div>
+        <div class="definition-list__row"><dt>Diet</dt><dd>{{ profile.get_dietary_preference_display }}</dd></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title">Daily targets</h2>
+          <p class="section-sub">Set in preferences, or estimated at onboarding</p>
+        </div>
+        <a class="btn btn--ghost btn--sm section-head__action" href="{% url 'accounts:settings' %}">Change</a>
+      </div>
+      <div class="definition-list">
+        <div class="definition-list__row"><dt>Calories</dt><dd>{{ profile.daily_calorie_goal|intcomma }} kcal</dd></div>
+        <div class="definition-list__row"><dt>Protein</dt><dd>{{ profile.protein_goal_g }} g</dd></div>
+        <div class="definition-list__row"><dt>Carbohydrates</dt><dd>{{ profile.carb_goal_g }} g</dd></div>
+        <div class="definition-list__row"><dt>Fat</dt><dd>{{ profile.fat_goal_g }} g</dd></div>
+        <div class="definition-list__row"><dt>Fibre</dt><dd>{{ profile.fibre_goal_g }} g</dd></div>
+        <div class="definition-list__row"><dt>Water</dt><dd>{{ profile.water_goal_ml|intcomma }} ml, {{ profile.water_cups }} cups</dd></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="dash-rail">
+    <section class="card">
+      <h2 class="card__title">Lifetime</h2>
+      <div class="definition-list mt-2">
+        <div class="definition-list__row"><dt>Average logged day</dt><dd>{{ stats.average_day|kcal }} kcal</dd></div>
+        <div class="definition-list__row"><dt>Total logged</dt><dd>{{ stats.calories_logged|kcal }} kcal</dd></div>
+      </div>
+      <p class="note mt-3">Averages use days with at least one food entry, so empty days do not pull the number down.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">Dietary notes</h2>
+      <div class="stack stack--sm mt-2">
+        <div>
+          <p class="tiny muted">Allergies</p>
+          <p class="small">{{ profile.allergies|default:"None recorded" }}</p>
+        </div>
+        <div>
+          <p class="tiny muted">Foods to avoid</p>
+          <p class="small">{{ profile.disliked_foods|default:"None recorded" }}</p>
+        </div>
+      </div>
+      <p class="source-note mt-3">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        These notes are for your reference. The food library does not filter on them.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">Account</h2>
+      <div class="form-actions mt-2">
+        <a class="btn btn--secondary btn--sm" href="{% url 'accounts:password_change' %}">Change password</a>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="btn btn--ghost btn--sm" type="submit">Sign out</button>
+        </form>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

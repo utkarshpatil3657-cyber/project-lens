@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Edit your profile · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Edit your profile</h1>
+    <p class="page-sub">Changing your body details does not recalculate your targets automatically. Update those in preferences.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="{% url 'accounts:profile' %}">Cancel</a>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <div class="grid-sidebar">
+    <div class="card">
+      {% if form.non_field_errors %}
+        <div class="message message--error" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ form.non_field_errors|join:" " }}</span>
+        </div>
+      {% endif %}
+
+      <div class="form-section">
+        <h2 class="form-section__title">Name and photo</h2>
+        <p class="form-section__sub">The photo appears in the sidebar and top bar.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.first_name %}
+          {% include "partials/form_field.html" with field=form.last_name %}
+          {% include "partials/form_field.html" with field=form.email %}
+          {% include "partials/form_field.html" with field=form.avatar %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section__title">Body</h2>
+        <p class="form-section__sub">Used for BMI and the calorie estimate.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.date_of_birth %}
+          {% include "partials/form_field.html" with field=form.gender %}
+          {% include "partials/form_field.html" with field=form.height_cm %}
+          {% include "partials/form_field.html" with field=form.weight_kg %}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">Save profile</button>
+        <a class="btn btn--ghost" href="{% url 'accounts:profile' %}">Cancel</a>
+      </div>
+    </div>
+
+    <aside class="dash-rail">
+      <section class="card card--tint">
+        <h2 class="card__title">Your current targets</h2>
+        <div class="definition-list mt-2">
+          <div class="definition-list__row"><dt>Calories</dt><dd>{{ profile.daily_calorie_goal }} kcal</dd></div>
+          <div class="definition-list__row"><dt>Protein</dt><dd>{{ profile.protein_goal_g }} g</dd></div>
+          <div class="definition-list__row"><dt>Carbs</dt><dd>{{ profile.carb_goal_g }} g</dd></div>
+          <div class="definition-list__row"><dt>Fat</dt><dd>{{ profile.fat_goal_g }} g</dd></div>
+        </div>
+        <a class="btn btn--secondary btn--sm btn--wide mt-3" href="{% url 'accounts:settings' %}">Edit targets</a>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}

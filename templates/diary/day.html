@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}{{ date|date:"l, j F" }} · Food diary · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <a class="icon-btn" href="{% url 'diary:diary_day' prev_day|date:'Y-m-d' %}" aria-label="Previous day">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </a>
+      <h1 class="page-title">{{ date|date:"l, j F" }}</h1>
+      {% if is_today %}
+        <span class="tag">Today</span>
+      {% elif next_day <= today %}
+        <a class="icon-btn" href="{% url 'diary:diary_day' next_day|date:'Y-m-d' %}" aria-label="Next day">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+      {% endif %}
+    </div>
+    <p class="page-sub">
+      {% if is_today %}Your diary for today.{% else %}Your diary for this day.{% endif %}
+      {{ totals.meals_logged }} of 4 meals logged.
+      {% if not is_today %}<a href="{% url 'diary:diary_today' %}">Back to today</a>.{% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--primary" href="{% url 'diary:add_food' date|date:'Y-m-d' %}">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> Log food
+    </a>
+  </div>
+</div>
+
+<div class="grid-sidebar">
+  <div class="dash-main">
+    {% include "partials/meals_card.html" with meals=meals date=date totals=totals heading=date|date:"l, j F" %}
+
+    <div class="preview-note">
+      <i class="bi bi-lock" aria-hidden="true"></i>
+      <span>This diary is private. Only you can see the meals, water and totals on this page.</span>
+    </div>
+  </div>
+
+  <aside class="dash-rail" aria-label="Day summary">
+    <section class="card" aria-labelledby="day-summary-title">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title" id="day-summary-title">Day summary</h2>
+          <p class="section-sub">{{ date|date:"j F Y" }}</p>
+        </div>
+      </div>
+
+      <div class="dial__row mb-2">
+        <span class="dial__row-value">{{ totals.calories|kcal }}</span>
+        <span class="dial__row-label">of {{ targets.calories|intcomma }} kcal</span>
+      </div>
+      <div class="water-meter" style="background: var(--macro-track);" role="img" aria-label="{{ progress.calories }} percent of the calorie goal">
+        <div class="water-meter__fill" style="--value: {{ progress.calories }}; background: var(--accent);"></div>
+      </div>
+
+      <div class="macro-rows mt-3">
+        <div class="macro-row">
+          <span class="macro-row__label">Protein</span>
+          <span class="macro-row__track"><span class="macro-row__fill" style="--value: {{ progress.protein_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.protein_g|grams }} / {{ targets.protein_g }} g</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-row__label">Carbs</span>
+          <span class="macro-row__track"><span class="macro-row__fill macro-row__fill--carbs" style="--value: {{ progress.carbs_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.carbs_g|grams }} / {{ targets.carbs_g }} g</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-row__label">Fat</span>
+          <span class="macro-row__track"><span class="macro-row__fill macro-row__fill--fat" style="--value: {{ progress.fat_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.fat_g|grams }} / {{ targets.fat_g }} g</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-row__label">Fibre</span>
+          <span class="macro-row__track"><span class="macro-row__fill macro-row__fill--fibre" style="--value: {{ progress.fibre_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.fibre_g|grams }} / {{ targets.fibre_g }} g</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a class="btn btn--secondary btn--sm" href="{% url 'diary:analytics' %}">See the week</a>
+      </div>
+    </section>
+
+    {% include "partials/water_card.html" with totals=totals targets=targets progress=progress water_logs=water_logs date=date profile=profile %}
+
+    <p class="source-note">
+      <i class="bi bi-calculator" aria-hidden="true"></i>
+      Every value is scaled from the food's per 100 g figures. Open a food to see its source.
+    </p>
+  </aside>
+</div>
+{% endblock %}

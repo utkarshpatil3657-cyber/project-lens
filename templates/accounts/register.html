@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Create an account · NutriLife{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="auth__panel" aria-labelledby="register-title">
+    <a class="brand mb-4" href="{% url 'core:landing' %}">
+      <span class="brand__mark" aria-hidden="true"><i class="bi bi-flower1"></i></span>
+      <span class="brand__name">NutriLife</span>
+    </a>
+    <h1 class="auth__title" id="register-title">Create your diary</h1>
+    <p class="auth__sub">One account, one private diary. You can set your targets on the next screen.</p>
+
+    <form class="auth__form" method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="message message--error" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ form.non_field_errors|join:" " }}</span>
+        </div>
+      {% endif %}
+      <div class="form-grid">
+        {% for field in form %}
+          {% include "partials/form_field.html" with field=field %}
+        {% endfor %}
+      </div>
+      <button class="btn btn--primary btn--wide" type="submit">Create account</button>
+    </form>
+
+    <p class="auth__foot">
+      Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>.
+    </p>
+  </section>
+
+  <aside class="auth__aside" aria-label="What happens next">
+    <div>
+      <p class="auth__aside-title">Two minutes to set up, then a minute a meal.</p>
+      <p class="auth__aside-note">Age, height, weight and activity are enough to estimate a starting target. Nothing is sent anywhere.</p>
+    </div>
+    <div class="auth__figures">
+      <div class="auth__figure">
+        <p class="auth__figure-value">Private by default</p>
+        <p class="auth__figure-label">Your diary, water and recipes are scoped to your account.</p>
+      </div>
+      <div class="auth__figure">
+        <p class="auth__figure-value">Estimates, labelled</p>
+        <p class="auth__figure-label">Home-style dishes are marked as estimates, with their source.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

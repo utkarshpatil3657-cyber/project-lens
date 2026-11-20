@@ -1,0 +1,45 @@
+{% load nutrilife %}
+<div class="meal-card card">
+  <div class="section-head">
+    <div class="section-head__text">
+      <h2 class="section-title">{{ heading|default:"Today's meals" }}</h2>
+      <p class="section-sub">{{ totals.meals_logged }} of 4 logged{% if date != today %}, {{ date|date:"j M" }}{% endif %}</p>
+    </div>
+    <a class="btn btn--ghost btn--sm section-head__action" href="{% url 'diary:diary_day' date|date:'Y-m-d' %}">Open diary</a>
+  </div>
+
+  {% for meal in meals %}
+    <div class="meal-block" id="meal-{{ meal.type }}">
+      <div class="meal-block__head">
+        <i class="bi {{ meal.icon }} meal-block__icon" aria-hidden="true"></i>
+        <span class="meal-block__title">{{ meal.label }}</span>
+        <span class="meal-block__kcal">{{ meal.calories|kcal }} kcal</span>
+        <span class="meal-block__action">
+          <a class="meal-add" href="{% url 'diary:add_food' date|date:'Y-m-d' %}?meal={{ meal.type }}">
+            <i class="bi bi-plus" aria-hidden="true"></i> Add
+          </a>
+        </span>
+      </div>
+
+      {% if meal.items %}
+        <ul class="meal-items">
+          {% for item in meal.items %}
+            <li class="meal-item">
+              <span class="meal-item__name">{{ item.food_name|default:item.food.name }}</span>
+              <span class="meal-item__qty">{{ item.quantity_g|grams }} g</span>
+              <span class="meal-item__kcal">{{ item.calories|kcal }} kcal</span>
+              <form method="post" action="{% url 'diary:delete_item' item.pk %}" data-confirm="Remove {{ item.food_name|default:item.food.name }} from this meal?">
+                {% csrf_token %}
+                <button class="meal-item__delete" type="submit" aria-label="Remove {{ item.food_name|default:item.food.name }}">
+                  <i class="bi bi-x" aria-hidden="true"></i>
+                </button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="meal-empty">Nothing logged. Add a food when you eat.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,19 @@
+{% if messages %}
+  <div class="messages" role="status" aria-live="polite">
+    {% for message in messages %}
+      <div class="message {% if 'error' in message.tags %}message--error{% elif 'info' in message.tags %}message--info{% endif %}">
+        {% if 'error' in message.tags %}
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        {% elif 'info' in message.tags %}
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+        {% else %}
+          <i class="bi bi-check-circle" aria-hidden="true"></i>
+        {% endif %}
+        <span>{{ message }}</span>
+        <button class="message__close" type="button" data-dismiss aria-label="Dismiss message">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

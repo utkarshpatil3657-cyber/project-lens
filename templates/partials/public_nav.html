@@ -1,0 +1,13 @@
+{% load static %}
+<header class="public-nav">
+  <a class="brand" href="{% url 'core:landing' %}" aria-label="NutriLife home">
+    <span class="brand__mark" aria-hidden="true"><i class="bi bi-flower1"></i></span>
+    <span class="brand__name">NutriLife</span>
+  </a>
+  <div class="public-nav__links">
+    <a class="public-nav__link d-none d-sm-inline" href="{% url 'foods:list' %}">Food library</a>
+    <a class="public-nav__link d-none d-sm-inline" href="{% url 'recipes:list' %}">Recipes</a>
+    <a class="btn btn--ghost btn--sm" href="{% url 'accounts:login' %}">Sign in</a>
+    <a class="btn btn--primary btn--sm" href="{% url 'accounts:register' %}">Create account</a>
+  </div>
+</header>

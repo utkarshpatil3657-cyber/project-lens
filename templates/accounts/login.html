@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in · NutriLife{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <section class="auth__panel" aria-labelledby="login-title">
+    <a class="brand mb-4" href="{% url 'core:landing' %}">
+      <span class="brand__mark" aria-hidden="true"><i class="bi bi-flower1"></i></span>
+      <span class="brand__name">NutriLife</span>
+    </a>
+    <h1 class="auth__title" id="login-title">Welcome back</h1>
+    <p class="auth__sub">Sign in to pick up your diary where you left it.</p>
+
+    <form class="auth__form" method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="message message--error" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ form.non_field_errors|join:" " }}</span>
+        </div>
+      {% endif %}
+      {% for field in form %}
+        {% include "partials/form_field.html" with field=field %}
+      {% endfor %}
+      <button class="btn btn--primary btn--wide" type="submit">Sign in</button>
+      <input type="hidden" name="next" value="{{ next }}">
+    </form>
+
+    <p class="auth__foot">
+      New here? <a href="{% url 'accounts:register' %}">Create an account</a>.
+    </p>
+  </section>
+
+  <aside class="auth__aside" aria-label="About NutriLife">
+    <div>
+      <p class="auth__aside-title">A food diary that starts with dal, roti and poha.</p>
+      <p class="auth__aside-note">Log what you actually eat, in the portions you actually eat it. The numbers follow the portion.</p>
+    </div>
+    <div class="auth__figures">
+      <div class="auth__figure">
+        <p class="auth__figure-value">Four meals</p>
+        <p class="auth__figure-label">Breakfast, lunch, dinner and snacks, each with its own total.</p>
+      </div>
+      <div class="auth__figure">
+        <p class="auth__figure-value">One dial</p>
+        <p class="auth__figure-label">Calories left for the day, with protein, carbs and fat beside it.</p>
+      </div>
+      <div class="auth__figure">
+        <p class="auth__figure-value">Every source</p>
+        <p class="auth__figure-label">Each food shows where its per-100 g values come from.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

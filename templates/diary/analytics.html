@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Progress · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Progress</h1>
+    <p class="page-sub">{{ start|date:"j M" }} to {{ end|date:"j M Y" }}. {{ logged_days }} day{{ logged_days|pluralize }} with food logged.</p>
+  </div>
+  <div class="page-actions">
+    <div class="range-tabs" role="group" aria-label="Date range">
+      <a class="range-tabs__link {% if days == 7 %}is-active{% endif %}" href="?range=7">7 days</a>
+      <a class="range-tabs__link {% if days == 14 %}is-active{% endif %}" href="?range=14">14 days</a>
+      <a class="range-tabs__link {% if days == 30 %}is-active{% endif %}" href="?range=30">30 days</a>
+    </div>
+  </div>
+</div>
+
+<div class="stat-row mb-4">
+  <div class="stat">
+    <p class="stat__value">{{ averages.calories|kcal }} <span>kcal</span></p>
+    <p class="stat__label">Average logged day</p>
+    <p class="stat__meta">Goal {{ targets.calories|intcomma }} kcal</p>
+  </div>
+  <div class="stat">
+    <p class="stat__value">{{ averages.protein_g|grams }} <span>g</span></p>
+    <p class="stat__label">Average protein</p>
+    <p class="stat__meta">Goal {{ targets.protein_g }} g</p>
+  </div>
+  <div class="stat">
+    <p class="stat__value">{{ averages.fibre_g|grams }} <span>g</span></p>
+    <p class="stat__label">Average fibre</p>
+    <p class="stat__meta">Goal {{ targets.fibre_g }} g</p>
+  </div>
+  <div class="stat">
+    <p class="stat__value">{{ averages.water_ml|intcomma }} <span>ml</span></p>
+    <p class="stat__label">Average water</p>
+    <p class="stat__meta">Goal {{ targets.water_ml|intcomma }} ml</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="calories-title">
+    <div class="section-head">
+      <div class="section-head__text">
+        <h2 class="section-title" id="calories-title">Calories over time</h2>
+        <p class="section-sub">Each point is one day. Days with no food are plotted as zero.</p>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="calories-chart" role="img" aria-label="Line chart of daily calories for the selected range"></canvas>
+    </div>
+    <div class="chart-note">
+      <span class="chart-note__key"><span class="chart-note__line"></span> Calories logged</span>
+      <span class="chart-note__key"><span class="chart-note__line chart-note__line--goal"></span> Goal, {{ targets.calories|intcomma }} kcal</span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="macro-title">
+    <div class="section-head">
+      <div class="section-head__text">
+        <h2 class="section-title" id="macro-title">Macro split</h2>
+        <p class="section-sub">Share of calories from each macro across the range.</p>
+      </div>
+    </div>
+    <div class="chart-wrap chart-wrap--sm">
+      <canvas id="macro-chart" role="img" aria-label="Stacked bar of protein, carbohydrate and fat share of calories"></canvas>
+    </div>
+    <div class="macro-legend">
+      <span class="macro-legend__item"><span class="macro-legend__swatch macro-legend__swatch--protein"></span> Protein <span class="macro-legend__value">{{ macro_share.protein }}%</span></span>
+      <span class="macro-legend__item"><span class="macro-legend__swatch macro-legend__swatch--carbs"></span> Carbs <span class="macro-legend__value">{{ macro_share.carbs }}%</span></span>
+      <span class="macro-legend__item"><span class="macro-legend__swatch macro-legend__swatch--fat"></span> Fat <span class="macro-legend__value">{{ macro_share.fat }}%</span></span>
+    </div>
+    <p class="source-note mt-3">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      Protein and carbs are counted at 4 kcal per gram, fat at 9. Alcohol and fibre are not modelled.
+    </p>
+  </section>
+</div>
+
+<div class="grid-sidebar mt-4">
+  <section class="card" aria-labelledby="history-title">
+    <div class="section-head">
+      <div class="section-head__text">
+        <h2 class="section-title" id="history-title">Day by day</h2>
+        <p class="section-sub">Newest first. Open a row to see that day's diary.</p>
+      </div>
+    </div>
+
+    {% if summaries %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col" class="num">kcal</th>
+              <th scope="col" class="num">Protein</th>
+              <th scope="col" class="num data-table__hide-sm">Carbs</th>
+              <th scope="col" class="num data-table__hide-sm">Fat</th>
+              <th scope="col" class="num data-table__hide-sm">Water</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in summaries %}
+              <tr>
+                <td class="data-table__name">
+                  <a href="{% url 'diary:diary_day' row.date|date:'Y-m-d' %}">{{ row.date|date:"D, j M" }}</a>
+                  {% if row.date == today %}<span class="tag">Today</span>{% endif %}
+                </td>
+                <td class="num">{{ row.calories|kcal }}</td>
+                <td class="num">{{ row.protein_g|grams }} g</td>
+                <td class="num data-table__hide-sm">{{ row.carbs_g|grams }} g</td>
+                <td class="num data-table__hide-sm">{{ row.fat_g|grams }} g</td>
+                <td class="num data-table__hide-sm">{{ row.water_ml|intcomma }} ml</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty" style="border: 0;">
+        <i class="bi bi-bar-chart-line empty__icon" aria-hidden="true"></i>
+        <p class="empty__title">Nothing in this range yet</p>
+        <p class="empty__text">Log a meal and the chart, averages and history fill in.</p>
+        <a class="btn btn--primary" href="{% url 'diary:add_food' today|date:'Y-m-d' %}">Log food</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="dash-rail">
+    <section class="card">
+      <h2 class="card__title">Most logged</h2>
+      {% if top_foods %}
+        <div class="food-list mt-2">
+          {% for food in top_foods %}
+            <div class="food-row">
+              <div>
+                <a class="food-row__name" href="{% url 'foods:detail' food.slug %}">{{ food.name }}</a>
+                <p class="food-row__meta">{{ food.times }} entr{{ food.times|pluralize:"y,ies" }}</p>
+              </div>
+              <div class="food-row__figures">
+                <span class="food-row__kcal">{{ food.calories|kcal }}<span> kcal</span></span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="note mt-2">Nothing logged in this range.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">Range totals</h2>
+      <div class="definition-list mt-2">
+        <div class="definition-list__row"><dt>Calories</dt><dd>{{ totals.calories|kcal }}</dd></div>
+        <div class="definition-list__row"><dt>Protein</dt><dd>{{ totals.protein_g|grams }} g</dd></div>
+        <div class="definition-list__row"><dt>Carbs</dt><dd>{{ totals.carbs_g|grams }} g</dd></div>
+        <div class="definition-list__row"><dt>Fat</dt><dd>{{ totals.fat_g|grams }} g</dd></div>
+        <div class="definition-list__row"><dt>Water</dt><dd>{{ totals.water_ml|intcomma }} ml</dd></div>
+      </div>
+      <p class="note mt-3">Averages divide by days with food, not by every day in the range.</p>
+    </section>
+  </aside>
+</div>
+
+{{ chart|json_script:"analytics-data" }}
+{% endblock %}

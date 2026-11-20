@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Log {{ food.name }} · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">{{ food.name }}</h1>
+    <p class="page-sub">Set the portion in grams. The preview uses the food's per-100 g values, multiplied by the portion.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="{% url 'diary:add_food' date|date:'Y-m-d' %}?meal={{ meal_type }}">Pick another food</a>
+  </div>
+</div>
+
+<div class="grid-sidebar">
+  <form class="card" method="post" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="message message--error" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ form.non_field_errors|join:" " }}</span>
+      </div>
+    {% endif %}
+
+    <div class="form-section">
+      <h2 class="form-section__title">Which meal</h2>
+      <p class="form-section__sub">Adding to {{ date|date:"l, j F" }}.</p>
+      <div class="form-grid">
+        {% include "partials/form_field.html" with field=form.meal_type %}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2 class="form-section__title">How much</h2>
+      <p class="form-section__sub">One usual serving is {{ food.serving_label }}. You can enter any weight between 1 g and 5000 g.</p>
+      <div class="field">
+        <label class="field__label" for="id_quantity_g">Quantity (grams)</label>
+        <input class="form-control {% if form.quantity_g.errors %}form-control--error{% endif %}"
+               id="id_quantity_g"
+               type="number"
+               name="quantity_g"
+               value="{{ form.quantity_g.value|default:food.serving_size_g }}"
+               min="1" max="5000" step="1" inputmode="decimal"
+               data-quantity required>
+        {% for error in form.quantity_g.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+        <div class="serving-presets" aria-label="Portion presets">
+          <button class="preset" type="button" data-preset="{{ food.serving_size_g }}">1 serving, {{ food.serving_size_g|grams }} g</button>
+          <button class="preset" type="button" data-preset="100">100 g</button>
+          <button class="preset" type="button" data-preset="150">150 g</button>
+          <button class="preset" type="button" data-preset="200">200 g</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2 class="form-section__title">What gets logged</h2>
+      <p class="form-section__sub">For <span data-quantity-label>{{ food.serving_size_g|grams }} g</span>, scaled from per 100 g.</p>
+      <div class="preview-figures">
+        <div class="preview-figure">
+          <p class="preview-figure__value"><span data-preview data-per100="{{ food.calories }}">{{ food.serving_nutrition.calories|kcal }}</span></p>
+          <p class="preview-figure__label">Calories, kcal</p>
+        </div>
+        <div class="preview-figure">
+          <p class="preview-figure__value"><span data-preview data-per100="{{ food.protein_g }}">{{ food.serving_nutrition.protein_g|grams }}</span></p>
+          <p class="preview-figure__label">Protein, g</p>
+        </div>
+        <div class="preview-figure">
+          <p class="preview-figure__value"><span data-preview data-per100="{{ food.carbs_g }}">{{ food.serving_nutrition.carbs_g|grams }}</span></p>
+          <p class="preview-figure__label">Carbs, g</p>
+        </div>
+        <div class="preview-figure">
+          <p class="preview-figure__value"><span data-preview data-per100="{{ food.fat_g }}">{{ food.serving_nutrition.fat_g|grams }}</span></p>
+          <p class="preview-figure__label">Fat, g</p>
+        </div>
+      </div>
+      <p class="source-note mt-3">
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+        Source: {{ food.source_label }}{% if food.is_estimated %}, a home-style average{% endif %}.
+      </p>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Add to {{ date|date:"j F" }}</button>
+      <a class="btn btn--ghost" href="{% url 'diary:diary_day' date|date:'Y-m-d' %}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="dash-rail">
+    <section class="card card--tint">
+      <h2 class="card__title">About this food</h2>
+      <div class="definition-list mt-2">
+        <div class="definition-list__row"><dt>Category</dt><dd>{{ food.category.name }}</dd></div>
+        <div class="definition-list__row"><dt>Diet</dt><dd>{{ food.get_diet_type_display }}</dd></div>
+        <div class="definition-list__row"><dt>Per 100 g</dt><dd>{{ food.calories|kcal }} kcal</dd></div>
+        <div class="definition-list__row"><dt>One serving</dt><dd>{{ food.serving_label }}</dd></div>
+      </div>
+      <a class="btn btn--secondary btn--sm btn--wide mt-3" href="{{ food.get_absolute_url }}">Open the full entry</a>
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">Portion maths</h2>
+      <p class="note mt-2">
+        {{ food.calories|kcal }} kcal per 100 g × portion ÷ 100. At {{ food.serving_size_g|grams }} g that is
+        {{ food.serving_nutrition.calories|kcal }} kcal. Nothing is rounded up to a “typical” plate.
+      </p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

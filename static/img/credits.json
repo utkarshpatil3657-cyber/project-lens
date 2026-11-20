@@ -1,0 +1,51 @@
+[
+  {
+    "file": "/static/img/recipes/vegetable-poha.jpg",
+    "title": "Bread poha with vegetables.jpg",
+    "author": "Shreya13jain",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Bread_poha_with_vegetables.jpg"
+  },
+  {
+    "file": "/static/img/recipes/paneer-tikka-salad.jpg",
+    "title": "Panir Tikka Indian cheese grilled.jpg",
+    "author": "Sonja Pauen -Stanhopea",
+    "license": "CC BY 2.0 de",
+    "source": "https://commons.wikimedia.org/wiki/File:Panir_Tikka_Indian_cheese_grilled.jpg"
+  },
+  {
+    "file": "/static/img/recipes/moong-dal-chilla.jpg",
+    "title": "Moonglet chilla with curd and hot tea.jpg",
+    "author": "RekhaY07",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Moonglet_chilla_with_curd_and_hot_tea.jpg"
+  },
+  {
+    "file": "/static/img/recipes/chana-palak.jpg",
+    "title": "Chana Masala - Mohammed - Spice Of Life 2024-05-27.jpg",
+    "author": "Andy Li",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Chana_Masala_-_Mohammed_-_Spice_Of_Life_2024-05-27.jpg"
+  },
+  {
+    "file": "/static/img/recipes/tandoori-chicken.jpg",
+    "title": "Tandoori chicken Indian.jpg",
+    "author": "pelican",
+    "license": "CC BY-SA 2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tandoori_chicken_Indian.jpg"
+  },
+  {
+    "file": "/static/img/recipes/masala-oats.jpg",
+    "title": "Oatmeal porridge 1-minute with additional ingredients.jpg",
+    "author": "UserTwoSix",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Oatmeal_porridge_1-minute_with_additional_ingredients.jpg"
+  },
+  {
+    "file": "/static/img/recipes/landing-hero.jpg",
+    "title": "North Indian Vegetarian Thali-MB51.jpg",
+    "author": "Rajeeb Dutta",
+    "license": "CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:North_Indian_Vegetarian_Thali-MB51.jpg"
+  }
+]

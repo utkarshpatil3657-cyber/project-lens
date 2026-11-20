@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Recipes · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Recipes</h1>
+    <p class="page-sub">{{ total_recipes }} recipe{{ total_recipes|pluralize }} built around Indian home cooking, with per-serving nutrition you can compare honestly.</p>
+  </div>
+  {% if user.is_authenticated %}
+    <div class="page-actions">
+      <a class="btn {% if saved_only %}btn--primary{% else %}btn--secondary{% endif %}" href="?saved=1">
+        <i class="bi bi-bookmark-heart" aria-hidden="true"></i> Saved recipes
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+<form class="stack" method="get" role="search">
+  <div class="search-bar">
+    <div class="search-bar__icon">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="visually-hidden" for="recipe-search">Search recipes</label>
+      <input class="form-control" id="recipe-search" type="search" name="q" value="{{ query }}" placeholder="Search poha, paneer, chilla…">
+    </div>
+    {% if saved_only %}<input type="hidden" name="saved" value="1">{% endif %}
+    <button class="btn btn--secondary" type="submit">Search</button>
+  </div>
+
+  <div class="chip-row">
+    <a class="chip {% if not meal %}is-active{% endif %}" href="?{% if query %}q={{ query|urlencode }}{% endif %}{% if saved_only %}&saved=1{% endif %}">Every meal</a>
+    {% for key, label in meal_choices %}
+      <a class="chip {% if meal == key %}is-active{% endif %}" href="?meal={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if saved_only %}&saved=1{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</form>
+
+{% if query or meal or saved_only %}
+  <p class="page-sub mt-3">
+    {% if query %}Matching “{{ query }}”. {% endif %}
+    {% if meal %}{{ meal|title }} recipes. {% endif %}
+    {% if saved_only %}Only recipes you saved. {% endif %}
+    <a href="{% url 'recipes:list' %}">Clear filters</a>.
+  </p>
+{% endif %}
+
+{% if recipes %}
+  <div class="recipe-grid mt-4">
+    {% for recipe in recipes %}
+      <article class="recipe-card">
+        <div class="recipe-card__media">
+          {% if recipe.photo_url %}
+            <a href="{{ recipe.get_absolute_url }}" aria-hidden="true" tabindex="-1">
+              <img src="{{ recipe.photo_url }}" alt="{{ recipe.title }}" width="400" height="300" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+            </a>
+          {% else %}
+            <a class="recipe-card__placeholder" href="{{ recipe.get_absolute_url }}" aria-hidden="true" tabindex="-1">
+              <i class="bi bi-journal-richtext" aria-hidden="true"></i>
+              <span>{{ recipe.title }}</span>
+            </a>
+          {% endif %}
+          {% if user.is_authenticated %}
+            <form class="recipe-card__fav" method="post" action="{% url 'recipes:favourite' recipe.slug %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="fav-btn {% if recipe.pk in favourite_ids %}is-saved{% endif %}" type="submit"
+                      aria-label="{% if recipe.pk in favourite_ids %}Remove {{ recipe.title }} from saved recipes{% else %}Save {{ recipe.title }}{% endif %}">
+                <i class="bi {% if recipe.pk in favourite_ids %}bi-bookmark-heart-fill{% else %}bi-bookmark-heart{% endif %}" aria-hidden="true"></i>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        <div class="recipe-card__body">
+          <h2 class="recipe-card__title"><a href="{{ recipe.get_absolute_url }}">{{ recipe.title }}</a></h2>
+          <p class="recipe-card__summary">{{ recipe.summary }}</p>
+          <div class="chip-row">
+            <span class="tag">{{ recipe.get_meal_type_display }}</span>
+            {% for tag in recipe.tag_list|slice:":2" %}
+              <span class="tag tag--neutral">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          <div class="recipe-card__meta">
+            <span><i class="bi bi-clock" aria-hidden="true"></i> {{ recipe.total_minutes }} min</span>
+            <span><i class="bi bi-people" aria-hidden="true"></i> {{ recipe.servings }} serving{{ recipe.servings|pluralize }}</span>
+            <span><i class="bi bi-fire" aria-hidden="true"></i> {{ recipe.calories }} kcal</span>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% include "partials/pagination.html" with page_obj=page_obj querystring=querystring %}
+{% else %}
+  <div class="empty mt-4">
+    <i class="bi bi-journal-richtext empty__icon" aria-hidden="true"></i>
+    <p class="empty__title">No recipes here yet</p>
+    <p class="empty__text">
+      {% if saved_only %}Save a recipe with the bookmark button and it will appear here.{% else %}Try a different meal or a shorter search.{% endif %}
+    </p>
+    <a class="btn btn--secondary" href="{% url 'recipes:list' %}">See every recipe</a>
+  </div>
+{% endif %}
+
+<p class="source-note mt-4">
+  <i class="bi bi-info-circle" aria-hidden="true"></i>
+  Recipe nutrition is per serving and estimated from the ingredient quantities. It is not a laboratory analysis. Photos are openly licensed, with credit on each recipe.
+</p>
+{% endblock %}

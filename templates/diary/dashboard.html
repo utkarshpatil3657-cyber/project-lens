@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}Today · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">{{ greeting }}, {{ profile.display_name }}.</h1>
+    <p class="page-sub">{{ date|date:"l, j F" }}. {{ totals.meals_logged }} of 4 meals logged today.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--secondary" href="{% url 'diary:diary_today' %}">
+      <i class="bi bi-journal-text" aria-hidden="true"></i> Open diary
+    </a>
+    <a class="btn btn--primary" href="{% url 'diary:add_food' date|date:'Y-m-d' %}">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> Log food
+    </a>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <div class="dash-main">
+    <section class="dial-card" aria-labelledby="energy-title">
+      <div class="dial" style="--p: {{ progress.calories }}" role="img" aria-label="{{ totals.calories|kcal }} of {{ targets.calories }} calories eaten">
+        <div class="dial__content">
+          <span class="dial__value">{{ remaining|kcal }}</span>
+          <span class="dial__label">kcal left</span>
+          <span class="dial__raw">{{ raw.calories }}% of goal</span>
+        </div>
+      </div>
+
+      <div class="dial__side">
+        <div>
+          <h2 class="card__title" id="energy-title">Today's energy</h2>
+          <p class="tiny muted">{{ totals.calories|kcal }} kcal eaten of {{ targets.calories|intcomma }} kcal.</p>
+        </div>
+
+        <div>
+          <div class="macro-bar" role="img" aria-label="Protein {{ macro_share.protein }} percent, carbohydrates {{ macro_share.carbs }} percent, fat {{ macro_share.fat }} percent of calories">
+            <span class="macro-bar__part macro-bar__part--protein" style="width: {{ macro_share.protein }}%"></span>
+            <span class="macro-bar__part macro-bar__part--carbs" style="width: {{ macro_share.carbs }}%"></span>
+            <span class="macro-bar__part macro-bar__part--fat" style="width: {{ macro_share.fat }}%"></span>
+          </div>
+          <div class="macro-legend">
+            <span class="macro-legend__item">
+              <span class="macro-legend__swatch macro-legend__swatch--protein"></span>
+              Protein <span class="macro-legend__value">{{ totals.protein_g|grams }} g</span>
+            </span>
+            <span class="macro-legend__item">
+              <span class="macro-legend__swatch macro-legend__swatch--carbs"></span>
+              Carbs <span class="macro-legend__value">{{ totals.carbs_g|grams }} g</span>
+            </span>
+            <span class="macro-legend__item">
+              <span class="macro-legend__swatch macro-legend__swatch--fat"></span>
+              Fat <span class="macro-legend__value">{{ totals.fat_g|grams }} g</span>
+            </span>
+          </div>
+        </div>
+
+        <p class="note">
+          Targets are estimated from your age, height, weight and activity.
+          <a href="{% url 'accounts:settings' %}">Change your targets</a>.
+        </p>
+      </div>
+    </section>
+
+    {% if totals.calories == 0 %}
+      <div class="empty">
+        <i class="bi bi-journal-plus empty__icon" aria-hidden="true"></i>
+        <p class="empty__title">Your diary is empty today</p>
+        <p class="empty__text">Start with breakfast, or copy a meal you eat often from the food library.</p>
+        <a class="btn btn--primary" href="{% url 'diary:add_food' date|date:'Y-m-d' %}?meal=breakfast">Log breakfast</a>
+      </div>
+    {% endif %}
+
+    {% include "partials/meals_card.html" with meals=meals date=date totals=totals %}
+
+    <section class="card" aria-labelledby="week-title">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title" id="week-title">Last seven days</h2>
+          <p class="section-sub">{% if week_average %}{{ week_average|intcomma }} kcal on an average logged day{% else %}No food logged in this window yet{% endif %}</p>
+        </div>
+        <a class="btn btn--ghost btn--sm section-head__action" href="{% url 'diary:analytics' %}">Progress</a>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="week-chart" role="img" aria-label="Bar chart of calories for the last seven days"></canvas>
+      </div>
+      <div class="chart-note">
+        <span class="chart-note__key"><span class="chart-note__line"></span> Calories logged</span>
+        <span class="chart-note__key"><span class="chart-note__line chart-note__line--goal"></span> Daily goal, {{ targets.calories|intcomma }} kcal</span>
+      </div>
+      {{ week_chart|json_script:"week-data" }}
+    </section>
+  </div>
+
+  <aside class="dash-rail" aria-label="Today's summary">
+    {% include "partials/water_card.html" with totals=totals targets=targets progress=progress water_logs=water_logs date=date profile=profile %}
+
+    <section class="card" aria-labelledby="targets-title">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title" id="targets-title">Daily targets</h2>
+          <p class="section-sub">Macros for {{ targets.calories|intcomma }} kcal</p>
+        </div>
+      </div>
+      <div class="macro-rows">
+        <div class="macro-row">
+          <span class="macro-row__label">Protein</span>
+          <span class="macro-row__track"><span class="macro-row__fill" style="--value: {{ progress.protein_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.protein_g|grams }} / {{ targets.protein_g }} g</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-row__label">Carbs</span>
+          <span class="macro-row__track"><span class="macro-row__fill macro-row__fill--carbs" style="--value: {{ progress.carbs_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.carbs_g|grams }} / {{ targets.carbs_g }} g</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-row__label">Fat</span>
+          <span class="macro-row__track"><span class="macro-row__fill macro-row__fill--fat" style="--value: {{ progress.fat_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.fat_g|grams }} / {{ targets.fat_g }} g</span>
+        </div>
+        <div class="macro-row">
+          <span class="macro-row__label">Fibre</span>
+          <span class="macro-row__track"><span class="macro-row__fill macro-row__fill--fibre" style="--value: {{ progress.fibre_g }}"></span></span>
+          <span class="macro-row__value">{{ totals.fibre_g|grams }} / {{ targets.fibre_g }} g</span>
+        </div>
+      </div>
+      <p class="source-note mt-3">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        Protein, carb and fat targets are estimates, not medical advice.
+      </p>
+    </section>
+
+    {% if saved_recipes %}
+      <section class="card" aria-labelledby="saved-title">
+        <div class="section-head">
+          <div class="section-head__text">
+            <h2 class="section-title" id="saved-title">Saved recipes</h2>
+            <p class="section-sub">From your recipe library</p>
+          </div>
+          <a class="btn btn--ghost btn--sm section-head__action" href="{% url 'recipes:list' %}?saved=1">All</a>
+        </div>
+        <div class="food-list">
+          {% for recipe in saved_recipes %}
+            <a class="food-row" href="{{ recipe.get_absolute_url }}" style="text-decoration: none;">
+              <div>
+                <span class="food-row__name">{{ recipe.title }}</span>
+                <p class="food-row__meta">{{ recipe.get_meal_type_display }}, {{ recipe.total_minutes }} min</p>
+              </div>
+              <div class="food-row__figures">
+                <span class="food-row__kcal">{{ recipe.calories }}<span> kcal</span></span>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

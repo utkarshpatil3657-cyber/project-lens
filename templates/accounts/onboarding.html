@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Set your targets · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">A few details, then your targets.</h1>
+    <p class="page-sub">NutriLife uses the Mifflin-St Jeor equation to estimate a starting calorie target, then splits it into protein, carbs and fat. You can change every number later.</p>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+
+  <div class="grid-sidebar">
+    <div class="card">
+      {% if form.non_field_errors %}
+        <div class="message message--error" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ form.non_field_errors|join:" " }}</span>
+        </div>
+      {% endif %}
+
+      <div class="form-section">
+        <h2 class="form-section__title">About you</h2>
+        <p class="form-section__sub">Used only for the estimate. Nothing leaves this project.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.date_of_birth %}
+          {% include "partials/form_field.html" with field=form.gender %}
+          {% include "partials/form_field.html" with field=form.height_cm %}
+          {% include "partials/form_field.html" with field=form.weight_kg %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section__title">How you eat and move</h2>
+        <p class="form-section__sub">Activity means deliberate exercise, not steps around campus.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.activity_level %}
+          {% include "partials/form_field.html" with field=form.goal %}
+          {% include "partials/form_field.html" with field=form.dietary_preference %}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">Save and open my diary</button>
+      </div>
+    </div>
+
+    <aside class="dash-rail">
+      <section class="card card--tint">
+        <h2 class="card__title">How the estimate works</h2>
+        <div class="stack stack--sm mt-3">
+          <p class="small ink-2">1. Resting energy from weight, height, age and sex.</p>
+          <p class="small ink-2">2. Multiplied by an activity factor between 1.2 and 1.7.</p>
+          <p class="small ink-2">3. Adjusted by about 400 kcal for losing or gaining weight.</p>
+          <p class="small ink-2">4. Protein at 1.6 g per kg, fat at 25% of calories, carbs for the rest.</p>
+        </div>
+        <p class="source-note mt-3">
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          This is a starting point for a student project, not medical or dietetic advice.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2 class="card__title">What you get</h2>
+        <div class="definition-list mt-2">
+          <div class="definition-list__row"><dt>Daily calories</dt><dd>{{ profile.daily_calorie_goal|intcomma }} kcal</dd></div>
+          <div class="definition-list__row"><dt>Protein</dt><dd>{{ profile.protein_goal_g }} g</dd></div>
+          <div class="definition-list__row"><dt>Carbs</dt><dd>{{ profile.carb_goal_g }} g</dd></div>
+          <div class="definition-list__row"><dt>Fat</dt><dd>{{ profile.fat_goal_g }} g</dd></div>
+          <div class="definition-list__row"><dt>Water</dt><dd>{{ profile.water_goal_ml|intcomma }} ml</dd></div>
+        </div>
+        <p class="note mt-2">These defaults update when you save this form.</p>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}

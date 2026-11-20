@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}{{ food.name }} · Food library · NutriLife{% endblock %}
+{% block description %}{{ food.name }}: {{ food.calories|kcal }} kcal per 100 g. Protein {{ food.protein_g|grams }} g, carbs {{ food.carbs_g|grams }} g, fat {{ food.fat_g|grams }} g.{% endblock %}
+
+{% block content %}
+<nav class="tiny muted mb-3" aria-label="Breadcrumb">
+  <a href="{% url 'foods:list' %}">Food library</a>
+  <span aria-hidden="true">/</span>
+  <a href="{{ food.category.get_absolute_url }}">{{ food.category.name }}</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ food.name }}</span>
+</nav>
+
+<div class="grid-sidebar grid-sidebar--wide">
+  <div class="dash-main">
+    <section class="card">
+      <div class="page-head">
+        <div class="page-head__text">
+          <p class="food-cat"><i class="bi {{ food.category.icon }}" aria-hidden="true"></i> {{ food.category.name }}</p>
+          <h1 class="page-title">{{ food.name }}</h1>
+          <p class="page-sub">{{ food.description|default:"A food from the NutriLife library, stored per 100 g." }}</p>
+        </div>
+      </div>
+
+      <div class="chip-row">
+        <span class="tag">{{ food.get_diet_type_display }}</span>
+        {% if food.is_estimated %}<span class="tag tag--sand">Estimate</span>{% endif %}
+        <span class="tag tag--neutral">{{ food.serving_label }}</span>
+      </div>
+
+      <h2 class="section-title mt-4">Per 100 g</h2>
+      <div class="nutrition-strip mt-2">
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.calories|kcal }}</p>
+          <p class="nutrition-cell__label">kcal</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.protein_g|grams }} g</p>
+          <p class="nutrition-cell__label">Protein</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.carbs_g|grams }} g</p>
+          <p class="nutrition-cell__label">Carbohydrate</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.fat_g|grams }} g</p>
+          <p class="nutrition-cell__label">Fat</p>
+        </div>
+      </div>
+      <div class="nutrition-strip mt-2" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.fibre_g|grams }} g</p>
+          <p class="nutrition-cell__label">Fibre per 100 g</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.serving_nutrition.calories|kcal }} kcal</p>
+          <p class="nutrition-cell__label">One serving, {{ food.serving_label }}</p>
+        </div>
+      </div>
+
+      <h2 class="section-title mt-4">One serving</h2>
+      <p class="small muted">A serving weighs {{ food.serving_size_g|grams }} g. The figures scale proportionally, so 150 g is 1.5 times these values.</p>
+      <div class="nutrition-strip mt-2">
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.serving_nutrition.protein_g|grams }} g</p>
+          <p class="nutrition-cell__label">Protein</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.serving_nutrition.carbs_g|grams }} g</p>
+          <p class="nutrition-cell__label">Carbs</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.serving_nutrition.fat_g|grams }} g</p>
+          <p class="nutrition-cell__label">Fat</p>
+        </div>
+        <div class="nutrition-cell">
+          <p class="nutrition-cell__value">{{ food.serving_nutrition.fibre_g|grams }} g</p>
+          <p class="nutrition-cell__label">Fibre</p>
+        </div>
+      </div>
+
+      <p class="source-note mt-4">
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+        Source: {{ food.source_label }}. Values are per 100 g of the edible portion.
+        {% if food.is_estimated %}This is a home-style average, not a laboratory measurement.{% endif %}
+      </p>
+    </section>
+
+    {% if related %}
+      <section class="card">
+        <div class="section-head">
+          <div class="section-head__text">
+            <h2 class="section-title">More from {{ food.category.name }}</h2>
+          </div>
+          <a class="btn btn--ghost btn--sm section-head__action" href="{{ food.category.get_absolute_url }}">See all</a>
+        </div>
+        <div class="food-list">
+          {% for item in related %}
+            <div class="food-row">
+              <div>
+                <a class="food-row__name" href="{{ item.get_absolute_url }}">{{ item.name }}</a>
+                <p class="food-row__meta">{{ item.serving_label }}</p>
+              </div>
+              <div class="food-row__figures">
+                <span class="food-row__kcal">{{ item.calories|kcal }}<span> kcal / 100 g</span></span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="dash-rail">
+    <section class="card card--tint">
+      <h2 class="card__title">Log this food</h2>
+      <p class="note mt-2">Pick a meal, then set the portion in grams. The preview updates before you save.</p>
+      {% if user.is_authenticated %}
+        <div class="stack stack--sm mt-3">
+          <a class="btn btn--primary btn--wide" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}?meal=breakfast">Add to breakfast</a>
+          <a class="btn btn--secondary btn--wide" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}?meal=lunch">Add to lunch</a>
+          <a class="btn btn--secondary btn--wide" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}?meal=dinner">Add to dinner</a>
+          <a class="btn btn--secondary btn--wide" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}?meal=snack">Add to snacks</a>
+        </div>
+      {% else %}
+        <div class="stack stack--sm mt-3">
+          <a class="btn btn--primary btn--wide" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Sign in to log it</a>
+          <a class="btn btn--secondary btn--wide" href="{% url 'accounts:register' %}">Create an account</a>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2 class="card__title">At a glance</h2>
+      <div class="definition-list mt-2">
+        <div class="definition-list__row"><dt>Category</dt><dd>{{ food.category.name }}</dd></div>
+        <div class="definition-list__row"><dt>Diet</dt><dd>{{ food.get_diet_type_display }}</dd></div>
+        <div class="definition-list__row"><dt>Serving</dt><dd>{{ food.serving_label }}</dd></div>
+        <div class="definition-list__row"><dt>Source</dt><dd>{{ food.source }}</dd></div>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% load static %}
+<aside class="sidebar" data-sidebar aria-label="Main navigation">
+  <a class="brand" href="{% url 'diary:dashboard' %}" aria-label="NutriLife dashboard">
+    <span class="brand__mark" aria-hidden="true"><i class="bi bi-flower1"></i></span>
+    <span class="brand__name">NutriLife</span>
+  </a>
+
+  <nav class="nav">
+    <span class="nav__label">Your day</span>
+    <a class="nav__link {% if request.resolver_match.namespace == 'diary' and request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'diary:dashboard' %}">
+      <i class="bi bi-grid-1x2" aria-hidden="true"></i> Today
+    </a>
+    <a class="nav__link {% if request.resolver_match.namespace == 'diary' and request.resolver_match.url_name != 'dashboard' and request.resolver_match.url_name != 'analytics' %}is-active{% endif %}" href="{% url 'diary:diary_today' %}">
+      <i class="bi bi-journal-text" aria-hidden="true"></i> Food diary
+    </a>
+    <a class="nav__link {% if request.resolver_match.namespace == 'foods' %}is-active{% endif %}" href="{% url 'foods:list' %}">
+      <i class="bi bi-basket" aria-hidden="true"></i> Food library
+    </a>
+    <a class="nav__link {% if request.resolver_match.url_name == 'analytics' %}is-active{% endif %}" href="{% url 'diary:analytics' %}">
+      <i class="bi bi-bar-chart-line" aria-hidden="true"></i> Progress
+    </a>
+    <a class="nav__link {% if request.resolver_match.namespace == 'recipes' %}is-active{% endif %}" href="{% url 'recipes:list' %}">
+      <i class="bi bi-journal-richtext" aria-hidden="true"></i> Recipes
+    </a>
+
+    <span class="nav__label">Account</span>
+    <a class="nav__link {% if request.resolver_match.namespace == 'accounts' and request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'profile_edit' %}is-active{% endif %}" href="{% url 'accounts:profile' %}">
+      <i class="bi bi-person" aria-hidden="true"></i> Profile
+    </a>
+    <a class="nav__link {% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'password_change' %}is-active{% endif %}" href="{% url 'accounts:settings' %}">
+      <i class="bi bi-sliders" aria-hidden="true"></i> Settings
+    </a>
+  </nav>
+
+  <div class="sidebar__foot">
+    <a class="side-profile" href="{% url 'accounts:profile' %}">
+      <span class="avatar">
+        {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" alt="" width="36" height="36">
+        {% else %}
+          {{ profile.initials }}
+        {% endif %}
+      </span>
+      <span>
+        <span class="side-profile__name d-block">{{ profile.display_name }}</span>
+        <span class="side-profile__meta">{{ profile.get_goal_display }}</span>
+      </span>
+      <i class="bi bi-chevron-right side-profile__chevron" aria-hidden="true"></i>
+    </a>
+  </div>
+</aside>

@@ -1,0 +1,27 @@
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+      <a class="pagination__link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </a>
+    {% else %}
+      <span class="pagination__link is-disabled" aria-hidden="true"><i class="bi bi-chevron-left"></i></span>
+    {% endif %}
+
+    {% for number in page_obj.paginator.page_range %}
+      {% if number == page_obj.number %}
+        <span class="pagination__link is-current" aria-current="page">{{ number }}</span>
+      {% elif number > page_obj.number|add:"-3" and number < page_obj.number|add:"3" %}
+        <a class="pagination__link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ number }}">{{ number }}</a>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <a class="pagination__link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </a>
+    {% else %}
+      <span class="pagination__link is-disabled" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+    {% endif %}
+  </nav>
+{% endif %}

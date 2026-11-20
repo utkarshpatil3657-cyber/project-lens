@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load humanize nutrilife %}
+
+{% block title %}NutriLife · a food diary for Indian plates{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <h1 class="hero__title">A diary for the food you actually eat.</h1>
+    <p class="hero__sub">
+      Roti, dal, poha, chai. NutriLife logs them in the portions you eat, scales the nutrition honestly,
+      and shows what is left for the day without turning dinner into a spreadsheet.
+    </p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="{% url 'accounts:register' %}">
+        Start your diary
+        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+      <a class="btn btn--secondary" href="{% url 'foods:list' %}">Browse the food library</a>
+    </div>
+    <p class="hero__note">
+      Evaluating the project? Sign in with <strong>demo</strong> and <strong>nutrilife123</strong>.
+      The demo account has a week of meals and water already logged.
+    </p>
+  </div>
+
+  <div class="hero__visual">
+    <div class="hero__card">
+      <div class="hero__card-head">
+        <span class="brand__mark" aria-hidden="true"><i class="bi bi-basket"></i></span>
+        <div>
+          <p class="hero__card-title">From the food library</p>
+          <p class="hero__card-sub">{{ food_count }} foods, with sources</p>
+        </div>
+        <a class="btn--link ms-auto" href="{% url 'foods:list' %}">Open</a>
+      </div>
+
+      <div class="food-list">
+        {% for food in featured_foods|slice:":3" %}
+          <a class="food-row" href="{{ food.get_absolute_url }}" style="text-decoration: none;">
+            <div>
+              <span class="food-row__name">{{ food.name }}</span>
+              <p class="food-row__meta">{{ food.serving_label }}</p>
+            </div>
+            <div class="food-row__figures">
+              <span class="food-row__kcal">{{ food.serving_nutrition.calories|kcal }}<span> kcal</span></span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+
+      <div class="hero__figures">
+        <div>
+          <p class="hero__figure-value">{{ food_count }}</p>
+          <p class="hero__figure-label">Foods</p>
+        </div>
+        <div>
+          <p class="hero__figure-value">{{ recipe_count }}</p>
+          <p class="hero__figure-label">Recipes</p>
+        </div>
+        <div>
+          <p class="hero__figure-value">4</p>
+          <p class="hero__figure-label">Meal slots</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section">
+  <div class="landing-head">
+    <div>
+      <h2 class="landing-title">Three screens, one habit</h2>
+      <p class="landing-sub">The diary is the product. Everything else exists to make logging a meal take less than a minute.</p>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <article>
+      <h3 class="section-title">Pick the food</h3>
+      <p class="small muted mt-2">Search 100 g values for dishes you recognise, filtered by your diet. Each entry names its source, so an estimate is never dressed up as a measurement.</p>
+    </article>
+    <article>
+      <h3 class="section-title">Set the portion</h3>
+      <p class="small muted mt-2">Two idlis, one katori, 150 g of paneer. The nutrition preview multiplies before you save, not after.</p>
+    </article>
+    <article>
+      <h3 class="section-title">See what is left</h3>
+      <p class="small muted mt-2">One calorie dial, a macro bar, four meal totals and the water you have had. No scores, no streaks to break.</p>
+    </article>
+  </div>
+</section>
+
+<section class="landing-section landing-section--tint">
+  <div class="landing-section__inner">
+    <div class="landing-head">
+      <div>
+        <h2 class="landing-title">Foods people actually search for</h2>
+        <p class="landing-sub">A sample from the library. The calorie figure is for one usual serving, scaled from the per-100 g value.</p>
+      </div>
+      <a class="btn btn--secondary section-head__action" href="{% url 'foods:list' %}">See all {{ food_count }} foods</a>
+    </div>
+
+    <div class="food-strip">
+      {% for food in featured_foods %}
+        <a class="food-strip__item" href="{{ food.get_absolute_url }}" style="text-decoration: none; color: inherit;">
+          <span>
+            <span class="food-strip__name d-block">{{ food.name }}</span>
+            <span class="food-strip__meta">{{ food.serving_label }}</span>
+          </span>
+          <span class="food-strip__kcal">{{ food.serving_nutrition.calories|kcal }} kcal</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="landing-section">
+  <div class="landing-head">
+    <div>
+      <h2 class="landing-title">Cook something with a number attached</h2>
+      <p class="landing-sub">Six recipes, written for a hostel kitchen or a small home stove. Nutrition is per serving.</p>
+    </div>
+    <a class="btn btn--secondary section-head__action" href="{% url 'recipes:list' %}">All recipes</a>
+  </div>
+
+  <div class="recipe-grid">
+    {% for recipe in featured_recipes %}
+      <article class="recipe-card">
+        <div class="recipe-card__body">
+          <h3 class="recipe-card__title"><a href="{{ recipe.get_absolute_url }}">{{ recipe.title }}</a></h3>
+          <p class="recipe-card__summary">{{ recipe.summary }}</p>
+          <div class="chip-row">
+            <span class="tag">{{ recipe.get_meal_type_display }}</span>
+            <span class="tag tag--neutral">{{ recipe.total_minutes }} min</span>
+          </div>
+          <div class="recipe-card__meta">
+            <span><i class="bi bi-fire" aria-hidden="true"></i> {{ recipe.calories }} kcal per serving</span>
+            <span><i class="bi bi-people" aria-hidden="true"></i> {{ recipe.servings }} serving{{ recipe.servings|pluralize }}</span>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <p class="note">Recipes will appear here after the seed command runs.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="landing-section landing-section--tint">
+  <div class="landing-section__inner">
+    <div class="grid-2">
+      <div>
+        <h2 class="landing-title">What the numbers are, and what they are not</h2>
+        <p class="landing-sub">
+          Published values come from IFCT 2017 or USDA FoodData Central. Home-style dishes are marked as estimates,
+          because a sabzi varies by household. Targets are calculated with the Mifflin-St Jeor equation and are a
+          starting point, not medical advice.
+        </p>
+      </div>
+      <div class="definition-list">
+        <div class="definition-list__row"><dt>Portion maths</dt><dd>kcal per 100 g × grams ÷ 100</dd></div>
+        <div class="definition-list__row"><dt>Calorie target</dt><dd>Mifflin-St Jeor, activity adjusted</dd></div>
+        <div class="definition-list__row"><dt>Protein target</dt><dd>1.6 g per kg of body weight</dd></div>
+        <div class="definition-list__row"><dt>Water target</dt><dd>35 ml per kg, rounded</dd></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section">
+  <div class="grid-sidebar">
+    <div>
+      <h2 class="landing-title">Start with tonight's dinner.</h2>
+      <p class="landing-sub">Create an account, answer four questions, and the diary is ready. The demo account is there if you only want to look around.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="{% url 'accounts:register' %}">Create an account</a>
+        <a class="btn btn--secondary" href="{% url 'accounts:login' %}">Sign in to the demo</a>
+      </div>
+    </div>
+    <div class="card card--tint">
+      <h3 class="card__title">Built with</h3>
+      <p class="note mt-2">Django, MySQL 8.0, Django templates, Bootstrap 5, Chart.js and Pillow. No React, no separate API. The backend does the nutrition maths; the pages render it.</p>
+      <p class="source-note mt-3">
+        <i class="bi bi-code-slash" aria-hidden="true"></i>
+        A college project. Data is seeded locally and the demo account is a sample, not a real person.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

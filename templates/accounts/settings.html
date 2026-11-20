@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Preferences · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Preferences</h1>
+    <p class="page-sub">Targets, units, diet and reminders. Changes apply from your next visit to the dashboard.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="{% url 'accounts:profile' %}">Back to profile</a>
+  </div>
+</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="grid-sidebar">
+    <div class="card">
+      {% if form.non_field_errors %}
+        <div class="message message--error" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ form.non_field_errors|join:" " }}</span>
+        </div>
+      {% endif %}
+
+      <div class="form-section">
+        <h2 class="form-section__title">Daily nutrition targets</h2>
+        <p class="form-section__sub">Set these by hand if you already follow a plan. Protein and carbs are 4 kcal per gram, fat is 9.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.daily_calorie_goal %}
+          {% include "partials/form_field.html" with field=form.protein_goal_g %}
+          {% include "partials/form_field.html" with field=form.carb_goal_g %}
+          {% include "partials/form_field.html" with field=form.fat_goal_g %}
+          {% include "partials/form_field.html" with field=form.fibre_goal_g %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section__title">Water</h2>
+        <p class="form-section__sub">The quick add buttons use your cup size.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.water_goal_ml %}
+          {% include "partials/form_field.html" with field=form.cup_size_ml %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section__title">Food and units</h2>
+        <p class="form-section__sub">The diet setting filters the food picker and the food library.</p>
+        <div class="form-grid">
+          {% include "partials/form_field.html" with field=form.units %}
+          {% include "partials/form_field.html" with field=form.dietary_preference %}
+          {% include "partials/form_field.html" with field=form.allergies %}
+          {% include "partials/form_field.html" with field=form.disliked_foods %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section__title">Reminders</h2>
+        <p class="form-section__sub">Saved as preferences. This student build does not send email yet.</p>
+        {% include "partials/form_field.html" with field=form.email_reminders %}
+        {% include "partials/form_field.html" with field=form.weekly_report %}
+        {% include "partials/form_field.html" with field=form.water_reminders %}
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit">Save preferences</button>
+        <a class="btn btn--ghost" href="{% url 'accounts:profile' %}">Cancel</a>
+      </div>
+    </div>
+
+    <aside class="dash-rail">
+      <section class="card card--tint">
+        <h2 class="card__title">Where the numbers go</h2>
+        <p class="note mt-2">Your calorie target drives the dashboard dial. The macro targets drive the four bars in the summary rail. Water has its own goal and cup size.</p>
+      </section>
+      <section class="card">
+        <h2 class="card__title">Password</h2>
+        <p class="note mt-2">Changing your password signs you out of other sessions on this device only after you sign in again.</p>
+        <a class="btn btn--secondary btn--sm btn--wide mt-3" href="{% url 'accounts:password_change' %}">Change password</a>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}
