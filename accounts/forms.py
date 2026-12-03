@@ -183,3 +183,24 @@ class SettingsForm(StyledFormMixin, forms.ModelForm):
         if cup < 100 or cup > 1000:
             self.add_error("cup_size_ml", "Choose a cup size between 100 and 1000 ml.")
         return cleaned
+
+
+class DeleteAccountForm(StyledFormMixin, forms.Form):
+    """Require the current password before a permanent account deletion."""
+
+    password = forms.CharField(label="Current password", widget=forms.PasswordInput)
+    confirm = forms.BooleanField(
+        label="I understand this permanently deletes my account and diary.",
+        error_messages={"required": "Please confirm that you want to delete your account."},
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.style_fields()
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("That password is not correct.")
+        return password

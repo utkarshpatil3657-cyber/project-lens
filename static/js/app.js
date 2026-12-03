@@ -237,8 +237,7 @@
     });
   }
 
-  const macroCanvas = document.getElementById("macro-chart");
-  if (analytics && macroCanvas) {
+  const macroCanvas = document.getElementById("macro-chart");  if (analytics && macroCanvas) {
     new Chart(macroCanvas, {
       type: "bar",
       data: {
@@ -292,4 +291,37 @@
       },
     });
   }
+
+  /* Food search autocomplete -------------------------------------------- */
+  document.querySelectorAll("[data-suggest-input]").forEach((input) => {
+    const list = document.querySelector("[data-suggest-list]");
+    if (!list || !input.dataset.suggestUrl) return;
+    input.setAttribute("list", list.id);
+    let timer = null;
+
+    input.addEventListener("input", () => {
+      const query = input.value.trim();
+      window.clearTimeout(timer);
+      if (query.length < 2) {
+        list.innerHTML = "";
+        return;
+      }
+      timer = window.setTimeout(() => {
+        const url = `${input.dataset.suggestUrl}?q=${encodeURIComponent(query)}`;
+        fetch(url, { headers: { Accept: "application/json" } })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((data) => {
+            list.innerHTML = "";
+            const results = (data && data.results) || [];
+            results.forEach((food) => {
+              const option = document.createElement("option");
+              option.value = food.name;
+              option.label = `${food.calories} kcal / 100 g`;
+              list.appendChild(option);
+            });
+          })
+          .catch(() => {});
+      }, 220);
+    });
+  });
 })();

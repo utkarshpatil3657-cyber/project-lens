@@ -50,13 +50,28 @@ class FoodQuerySet(models.QuerySet):
         return self.filter(is_active=True)
 
     def search(self, term):
+        """Tokenised search with synonym expansion.
+
+        Each token becomes an OR group of its synonyms, and all groups must
+        match (AND). This keeps "whole milk" precise while letting "curd" find
+        a row whose alias says "yoghurt".
+        """
         if not term:
             return self
-        return self.filter(
-            models.Q(name__icontains=term)
-            | models.Q(description__icontains=term)
-            | models.Q(category__name__icontains=term)
-        )
+        from .search import query_terms
+
+        condition = models.Q()
+        for alternatives in query_terms(term):
+            inner = models.Q()
+            for token in alternatives:
+                inner |= (
+                    models.Q(name__icontains=token)
+                    | models.Q(aliases__icontains=token)
+                    | models.Q(description__icontains=token)
+                    | models.Q(category__name__icontains=token)
+                )
+            condition &= inner
+        return self.filter(condition)
 
     def suitable_for(self, diet):
         if not diet:
@@ -85,6 +100,22 @@ class Food(models.Model):
     category = models.ForeignKey(FoodCategory, on_delete=models.PROTECT, related_name="foods")
     description = models.CharField(max_length=200, blank=True)
     image = models.ImageField(upload_to="foods/%Y/%m/", blank=True)
+    aliases = models.CharField(
+        max_length=240,
+        blank=True,
+        help_text="Other names for search, comma separated. For example: chapati, phulka.",
+    )
+    allergens = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Common allergens, comma separated. For example: milk, wheat, nuts.",
+    )
+    barcode = models.CharField(
+        max_length=32,
+        blank=True,
+        db_index=True,
+        help_text="EAN-8, EAN-13 or UPC-A code for packaged foods.",
+    )
 
     serving_size_g = models.DecimalField(
         max_digits=7, decimal_places=1, default=100,
@@ -162,3 +193,22 @@ class Food(models.Model):
     @property
     def source_label(self):
         return f"Estimated from {self.source}" if self.is_estimated else self.source
+
+
+class FavouriteFood(models.Model):
+    """A food a member saved for quick logging. One row per user and food."""
+
+    user = models.ForeignKey(
+        "auth.User", on_delete=models.CASCADE, related_name="favourite_foods"
+    )
+    food = models.ForeignKey(Food, on_delete=models.CASCADE, related_name="favourites")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("user", "food")]
+        ordering = ["-created_at"]
+        verbose_name = "favourite food"
+        verbose_name_plural = "favourite foods"
+
+    def __str__(self):
+        return f"{self.user} likes {self.food}"

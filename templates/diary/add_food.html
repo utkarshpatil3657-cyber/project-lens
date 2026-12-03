@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize nutrilife %}
+{% load humanize nutrilife static %}
 
 {% block title %}Add food · {{ date|date:"j F" }} · NutriLife{% endblock %}
 
@@ -10,6 +10,9 @@
     <p class="page-sub">Adding to <strong>{{ meal_label }}</strong> on {{ date|date:"l, j F" }}. Pick a food, then set the portion on the next screen.</p>
   </div>
   <div class="page-actions">
+    <button class="btn btn--secondary" type="button" data-scan-open>
+      <i class="bi bi-upc-scan" aria-hidden="true"></i> Scan barcode
+    </button>
     <a class="btn btn--ghost" href="{% url 'diary:diary_day' date|date:'Y-m-d' %}">Back to diary</a>
   </div>
 </div>
@@ -30,11 +33,57 @@
   <div class="search-bar__icon">
     <i class="bi bi-search" aria-hidden="true"></i>
     <label class="visually-hidden" for="add-search">Search foods</label>
-    <input class="form-control" id="add-search" type="search" name="q" value="{{ query }}" placeholder="Search the food library">
+    <input class="form-control" id="add-search" type="search" name="q" value="{{ query }}" placeholder="Search the food library" autocomplete="off" data-suggest-input data-suggest-url="{% url 'foods:suggest' %}">
   </div>
+  <datalist id="add-food-suggestions" data-suggest-list></datalist>
   {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
   <button class="btn btn--secondary" type="submit">Search</button>
 </form>
+
+{% if not query %}
+  {% if recent_foods %}
+    <section class="card mb-4" aria-labelledby="recent-foods-title">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title" id="recent-foods-title">Recently logged</h2>
+          <p class="section-sub">One tap to log the same food again.</p>
+        </div>
+      </div>
+      <div class="chip-row">
+        {% for food in recent_foods %}
+          <a class="chip" href="{% url 'diary:log_food' date|date:'Y-m-d' food.slug %}?meal={{ meal_type }}">
+            {{ food.name }} <span class="chip__meta">{{ food.calories|kcal }} kcal / 100 g</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% if recommended_foods %}
+    <section class="card mb-4" aria-labelledby="recommended-foods-title">
+      <div class="section-head">
+        <div class="section-head__text">
+          <h2 class="section-title" id="recommended-foods-title">Suggested for {{ meal_label|lower }}</h2>
+          <p class="section-sub">Based on your diet preference, allergies, saved foods and the calories left today.</p>
+        </div>
+      </div>
+      <div class="food-list">
+        {% for food in recommended_foods %}
+          <div class="food-row">
+            <div>
+              <a class="food-row__name" href="{% url 'diary:log_food' date|date:'Y-m-d' food.slug %}?meal={{ meal_type }}">{{ food.name }}</a>
+              <p class="food-row__meta">{{ food.serving_label }} · {{ food.category.name }}</p>
+            </div>
+            <div class="food-row__figures">
+              <span class="food-row__kcal">{{ food.calories|kcal }}<span> kcal / 100 g</span></span>
+              <a class="btn btn--secondary btn--sm" href="{% url 'diary:log_food' date|date:'Y-m-d' food.slug %}?meal={{ meal_type }}">Choose</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endif %}
 
 <div class="chip-row mb-3">
   <a class="chip {% if not active_category %}is-active{% endif %}" href="?meal={{ meal_type }}{% if query %}&q={{ query|urlencode }}{% endif %}">All</a>
@@ -84,4 +133,66 @@
   <i class="bi bi-info-circle" aria-hidden="true"></i>
   {{ total_foods }} food{{ total_foods|pluralize }} shown for your diet preference. Values are per 100 g and scale with the portion you log.
 </p>
+
+<dialog class="scanner" id="scanner-dialog" aria-labelledby="scanner-title" data-scan-url="{% url 'foods:barcode_lookup' %}" data-scan-search-url="{% url 'diary:add_food' date|date:'Y-m-d' %}" data-scan-meal="{{ meal_type }}">
+  <div class="scanner__head">
+    <h2 class="scanner__title" id="scanner-title">Scan a barcode</h2>
+    <div class="scanner__controls">
+      <button class="icon-btn" type="button" data-scan-torch hidden aria-pressed="false" aria-label="Toggle torch">
+        <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+      </button>
+      <button class="icon-btn" type="button" data-scan-close aria-label="Close scanner">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+  <div class="scanner__stage" data-scan-stage>
+    <video class="scanner__video" data-scan-video playsinline muted aria-label="Camera view"></video>
+    <div class="scanner__reticle" aria-hidden="true"></div>
+    <p class="scanner__hint" data-scan-hint>Centre the barcode inside the frame.</p>
+  </div>
+  <div class="scanner__result" data-scan-result tabindex="-1" hidden>
+    <p class="scanner__result-source" data-scan-result-source></p>
+    <h3 class="scanner__result-name" data-scan-result-name></h3>
+    <p class="scanner__result-meta" data-scan-result-meta></p>
+    <div class="scanner__nutrition">
+      <div class="scanner__nutrition-cell">
+        <span class="scanner__nutrition-value" data-scan-kcal>0</span>
+        <span class="scanner__nutrition-label">kcal/100 g</span>
+      </div>
+      <div class="scanner__nutrition-cell">
+        <span class="scanner__nutrition-value" data-scan-protein>0</span>
+        <span class="scanner__nutrition-label">protein</span>
+      </div>
+      <div class="scanner__nutrition-cell">
+        <span class="scanner__nutrition-value" data-scan-carbs>0</span>
+        <span class="scanner__nutrition-label">carbs</span>
+      </div>
+      <div class="scanner__nutrition-cell">
+        <span class="scanner__nutrition-value" data-scan-fat>0</span>
+        <span class="scanner__nutrition-label">fat</span>
+      </div>
+      <div class="scanner__nutrition-cell">
+        <span class="scanner__nutrition-value" data-scan-fibre>0</span>
+        <span class="scanner__nutrition-label">fibre</span>
+      </div>
+    </div>
+    <p class="scanner__result-serving" data-scan-serving></p>
+    <div class="scanner__result-actions">
+      <a class="btn btn--primary" data-scan-log href="#">Log this food</a>
+      <button class="btn btn--secondary" type="button" data-scan-again>Scan another</button>
+    </div>
+  </div>
+  <p class="scanner__status" data-scan-status role="status" aria-live="polite"></p>
+  <form class="scanner__manual" data-scan-manual>
+    <label class="visually-hidden" for="scan-manual">Barcode number</label>
+    <input class="form-control" id="scan-manual" name="barcode" inputmode="numeric" autocomplete="off" placeholder="Or type the barcode number">
+    <button class="btn btn--secondary" type="submit">Look up</button>
+  </form>
+  <p class="scanner__note">Frames are processed on your device. Nothing is uploaded.</p>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/scanner.js' %}" defer></script>
 {% endblock %}

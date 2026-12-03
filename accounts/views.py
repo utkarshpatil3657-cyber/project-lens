@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
@@ -9,7 +9,14 @@ from django.views.decorators.http import require_http_methods
 
 from diary.services import lifetime_stats
 
-from .forms import LoginForm, OnboardingForm, ProfileForm, RegisterForm, SettingsForm
+from .forms import (
+    DeleteAccountForm,
+    LoginForm,
+    OnboardingForm,
+    ProfileForm,
+    RegisterForm,
+    SettingsForm,
+)
 from .models import UserProfile
 
 
@@ -102,3 +109,25 @@ class NutriLifePasswordChangeView(PasswordChangeView):
     def form_valid(self, form):
         messages.success(self.request, "Your password has been changed.")
         return super().form_valid(form)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def delete_account(request):
+    """Delete the signed-in user after password and explicit confirmation."""
+    form = DeleteAccountForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = request.user
+        profile = getattr(user, "profile", None)
+        avatar = profile.avatar if profile and profile.avatar else None
+        logout(request)
+        # ImageField does not remove the stored file when the row is deleted.
+        if avatar:
+            try:
+                avatar.delete(save=False)
+            except OSError:
+                pass
+        user.delete()
+        messages.success(request, "Your account and diary have been deleted.")
+        return redirect("core:landing")
+    return render(request, "accounts/delete_account.html", {"form": form})

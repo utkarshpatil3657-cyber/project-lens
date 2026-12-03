@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Delete account · NutriLife{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-title">Delete account</h1>
+    <p class="page-sub">This is permanent. There is no undo.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn--ghost" href="{% url 'accounts:settings' %}">Back to settings</a>
+  </div>
+</div>
+
+<div class="grid-sidebar">
+  <section class="card" aria-labelledby="delete-title">
+    <h2 class="card__title" id="delete-title">What will be deleted</h2>
+    <p class="note mt-2">Deleting your account removes your profile, meal diary, water logs, daily summaries and saved recipes. This cannot be reversed.</p>
+
+    <ul class="note mt-3">
+      <li>Your account and profile details</li>
+      <li>Every meal and food entry in your diary</li>
+      <li>Your water logs and daily nutrition summaries</li>
+      <li>Your saved recipes</li>
+    </ul>
+
+    <form class="mt-4" method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="message message--error" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ form.non_field_errors|join:" " }}</span>
+        </div>
+      {% endif %}
+      {% for field in form %}
+        {% include "partials/form_field.html" with field=field %}
+      {% endfor %}
+      <div class="form-actions mt-3">
+        <button class="btn btn--danger" type="submit">Delete my account</button>
+        <a class="btn btn--ghost" href="{% url 'accounts:settings' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="dash-rail">
+    <section class="card card--tint">
+      <h2 class="card__title">Want a copy first?</h2>
+      <p class="note mt-2">Export your diary as a CSV from the Progress page before deleting your account.</p>
+      <a class="btn btn--secondary btn--sm btn--wide mt-3" href="{% url 'diary:export_csv' %}">Export my diary</a>
+    </section>
+  </aside>
+</div>
+{% endblock %}

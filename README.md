@@ -102,6 +102,7 @@ python manage.py runserver
 python manage.py check
 python manage.py makemigrations
 python manage.py migrate
+python manage.py test
 python manage.py seed_data
 python manage.py seed_data --skip-demo
 python manage.py createsuperuser
@@ -109,6 +110,51 @@ python manage.py runserver
 ```
 
 The Django admin is available at http://127.0.0.1:8000/admin/ after creating a superuser.
+
+## Account and data tools
+
+- **Password reset:** open `/accounts/password-reset/` from the sign-in page.
+  In development the reset email is printed in the terminal (console email
+  backend). Set the `EMAIL_*` variables in `.env` to send real email.
+- **Account deletion:** open Settings → Delete account. The current password
+  and an explicit confirmation are required, and the deletion is permanent.
+- **CSV export:** open Progress and choose **Export CSV**, or use
+  `/diary/export/` directly. The export includes meal items and water logs for
+  the signed-in user.
+
+## Food discovery and barcode capture
+
+These are the first deterministic steps of the AI plan. None of them needs an
+external model; every result comes from the food table or an explicitly labelled
+source.
+
+- **Smart search:** the food library and add-food screen use synonym expansion
+  and typo tolerance. "chapati" finds roti, "yogurt" finds curd, and "panner"
+  suggests paneer.
+- **Autocomplete:** `GET /foods/suggest/?q=…` returns up to eight JSON matches
+  for the search inputs. It is public and read-only.
+- **Recently logged:** the add-food screen lists the foods you logged most
+  recently, newest first.
+- **Favourite foods:** use the star on the food list or the button on a food
+  detail page. Favourites are used by the suggestion ranking.
+- **Suggested foods:** the add-food screen ranks foods by meal history,
+  favourites, protein, and the calories left today. Foods matching your
+  free-text allergies or disliked foods are hidden.
+- **Barcode scanner:** open **Add food** → **Scan barcode**. The browser scans
+  with `BarcodeDetector` where available, and manual entry always works. A
+  match takes over the dialog with a nutrition card (calories, protein, carbs,
+  fat, fibre, serving) before anything is logged. **Log this food** then opens
+  the normal portion-confirmation screen for the meal you were adding to. A
+  miss asks Open Food Facts for a preview, clearly labelled as community data
+  and marked **Search by name**; it is never saved without confirmation.
+- **Sample barcodes:** the seed data uses the EAN "internal use" prefix
+  `200…`, so they cannot collide with retail products:
+  - `2000000000017` — Toned milk
+  - `2000000000024` — Masala chai
+  - `2000000000031` — Sweet lassi
+
+The scanner needs a secure context (`https://` or `localhost`) to access the
+camera. If the camera is blocked, manual entry and search still work.
 
 ## Environment Variables
 

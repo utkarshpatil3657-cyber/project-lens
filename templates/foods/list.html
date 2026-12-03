@@ -23,8 +23,9 @@
     <div class="search-bar__icon">
       <i class="bi bi-search" aria-hidden="true"></i>
       <label class="visually-hidden" for="food-search">Search foods</label>
-      <input class="form-control" id="food-search" type="search" name="q" value="{{ query }}" placeholder="Search roti, dal, poha, paneer…">
+      <input class="form-control" id="food-search" type="search" name="q" value="{{ query }}" placeholder="Search roti, dal, poha, paneer…" autocomplete="off" data-suggest-input data-suggest-url="{% url 'foods:suggest' %}">
     </div>
+    <datalist id="food-search-suggestions" data-suggest-list></datalist>
     <label class="visually-hidden" for="food-sort">Sort by</label>
     <select class="form-select" id="food-sort" name="sort" style="max-width: 190px;">
       <option value="name" {% if sort == "name" %}selected{% endif %}>Name, A to Z</option>
@@ -88,6 +89,13 @@
           <div class="food-row__figures">
             <span class="food-row__kcal">{{ food.calories|kcal }}<span> kcal / 100 g</span></span>
             {% if user.is_authenticated %}
+              <form class="food-row__fav" method="post" action="{% url 'foods:toggle_favourite' food.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="icon-btn icon-btn--sm" type="submit" aria-pressed="{% if food.pk in favourite_ids %}true{% else %}false{% endif %}" aria-label="{% if food.pk in favourite_ids %}Remove {{ food.name }} from favourites{% else %}Save {{ food.name }} to favourites{% endif %}">
+                  <i class="bi {% if food.pk in favourite_ids %}bi-star-fill{% else %}bi-star{% endif %}" aria-hidden="true"></i>
+                </button>
+              </form>
               <a class="btn btn--secondary btn--sm" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i> Log
               </a>

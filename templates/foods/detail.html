@@ -124,6 +124,13 @@
           <a class="btn btn--secondary btn--wide" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}?meal=dinner">Add to dinner</a>
           <a class="btn btn--secondary btn--wide" href="{% url 'diary:log_food' today|date:'Y-m-d' food.slug %}?meal=snack">Add to snacks</a>
         </div>
+        <form class="mt-3" method="post" action="{% url 'foods:toggle_favourite' food.slug %}">
+          {% csrf_token %}
+          <button class="btn btn--ghost btn--wide" type="submit" aria-pressed="{% if is_favourite %}true{% else %}false{% endif %}">
+            <i class="bi {% if is_favourite %}bi-star-fill{% else %}bi-star{% endif %}" aria-hidden="true"></i>
+            {% if is_favourite %}Remove from favourites{% else %}Save to favourites{% endif %}
+          </button>
+        </form>
       {% else %}
         <div class="stack stack--sm mt-3">
           <a class="btn btn--primary btn--wide" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Sign in to log it</a>

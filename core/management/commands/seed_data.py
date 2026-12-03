@@ -76,6 +76,29 @@ FOODS = [
     ("Coconut water", "Beverages", "1 glass (250 ml)", 250, 19, 0.7, 3.7, 0.2, 1.1, "vegan", "USDA FoodData Central", False),
 ]
 
+# Search aliases, allergens and sample barcodes.
+# The barcodes use the 200-299 "internal use" EAN prefix so they cannot collide
+# with a real retail product. They exist only to demonstrate the scanner.
+EXTRAS = {
+    "Whole wheat roti": {"aliases": "chapati, chapatti, phulka, rotli"},
+    "Vegetable poha": {"aliases": "pohe, flattened rice", "allergens": "peanut"},
+    "Idli": {"aliases": "idly"},
+    "Dosa": {"aliases": "dose, dosai"},
+    "Paneer, full fat": {"aliases": "cottage cheese"},
+    "Curd, whole milk": {"aliases": "yogurt, yoghurt, dahi", "allergens": "milk"},
+    "Toned milk": {"aliases": "doodh", "allergens": "milk", "barcode": "2000000000017"},
+    "Ghee": {"aliases": "clarified butter", "allergens": "milk"},
+    "Masala chai": {"aliases": "tea, chai", "allergens": "milk", "barcode": "2000000000024"},
+    "Sweet lassi": {"aliases": "yogurt drink", "allergens": "milk", "barcode": "2000000000031"},
+    "Rajma, cooked": {"aliases": "kidney beans"},
+    "Chole, cooked": {"aliases": "chickpeas, chana"},
+    "Toor dal, cooked": {"aliases": "dal, daal, dhal, lentil"},
+    "Almonds": {"aliases": "badam", "allergens": "nuts"},
+    "Egg, boiled": {"aliases": "anda"},
+    "Chicken breast, grilled": {"aliases": "murgh"},
+    "Fish curry": {"aliases": "machli"},
+}
+
 RECIPES = [
     {
         "title": "Masala Oats Bowl",
@@ -252,6 +275,7 @@ class Command(BaseCommand):
                     "source": source,
                     "is_estimated": estimated,
                     "is_active": True,
+                    **EXTRAS.get(name, {}),
                 },
             )
             created_foods += 1 if created else 0

@@ -81,6 +81,11 @@
         <p class="note mt-2">Changing your password signs you out of other sessions on this device only after you sign in again.</p>
         <a class="btn btn--secondary btn--sm btn--wide mt-3" href="{% url 'accounts:password_change' %}">Change password</a>
       </section>
+      <section class="card">
+        <h2 class="card__title">Delete account</h2>
+        <p class="note mt-2">Permanently remove your profile, diary, water logs and saved recipes. This cannot be undone.</p>
+        <a class="btn btn--danger btn--sm btn--wide mt-3" href="{% url 'accounts:delete_account' %}">Delete my account</a>
+      </section>
     </aside>
   </div>
 </form>

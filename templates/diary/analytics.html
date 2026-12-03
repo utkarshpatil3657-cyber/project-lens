@@ -15,6 +15,9 @@
       <a class="range-tabs__link {% if days == 14 %}is-active{% endif %}" href="?range=14">14 days</a>
       <a class="range-tabs__link {% if days == 30 %}is-active{% endif %}" href="?range=30">30 days</a>
     </div>
+    <a class="btn btn--secondary btn--sm" href="{% url 'diary:export_csv' %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}">
+      <i class="bi bi-download" aria-hidden="true"></i> Export CSV
+    </a>
   </div>
 </div>
 

@@ -1,35 +1,55 @@
-from datetime import timedelta
+import csv
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count
+from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.utils import percent, percent_raw, to_decimal
 from foods.models import Food, FoodCategory
 from recipes.models import Recipe
 
 from .forms import LogFoodForm, QuickAddForm, WaterForm
-from .models import DailyNutritionSummary, MealItem, WaterLog
+from .models import MealItem, WaterLog
 from .services import (
     MEAL_ORDER,
     add_food_to_diary,
     add_water,
+    favourite_food_ids,
     get_analytics,
     get_day,
     get_series,
     parse_date,
-    suggested_foods,
+    recent_foods,
+    recommended_foods,
 )
 
 
 def _day_url(day, anchor=None):
     url = reverse("diary:diary_day", args=[day.isoformat()])
     return f"{url}#{anchor}" if anchor else url
+
+
+def _optional_date(value):
+    """Return a date for a valid YYYY-MM-DD string, otherwise None."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class _CsvEcho:
+    """A file-like object that lets csv.writer return strings for streaming."""
+
+    def write(self, value):
+        return value
 
 
 @login_required
@@ -102,6 +122,11 @@ def add_food(request, date_str=None):
             "active_category": category_slug,
             "querystring": params.urlencode(),
             "total_foods": paginator.count,
+            "recent_foods": recent_foods(request.user) if not query else [],
+            "recommended_foods": recommended_foods(request.user, meal_type)
+            if not query
+            else [],
+            "favourite_ids": favourite_food_ids(request.user),
         },
     )
 
@@ -207,3 +232,81 @@ def analytics(request):
         "macro": data["macro_share"],
     }
     return render(request, "diary/analytics.html", data)
+
+
+@login_required
+def export_csv(request):
+    """Stream the signed-in user's meal and water history as one CSV file."""
+    start = _optional_date(request.GET.get("start"))
+    end = _optional_date(request.GET.get("end"))
+
+    items = MealItem.objects.filter(meal__user=request.user).select_related("meal", "food")
+    water_logs = WaterLog.objects.filter(user=request.user)
+
+    if start:
+        items = items.filter(meal__date__gte=start)
+        water_logs = water_logs.filter(date__gte=start)
+    if end:
+        items = items.filter(meal__date__lte=end)
+        water_logs = water_logs.filter(date__lte=end)
+
+    items = items.order_by("meal__date", "created_at")
+    water_logs = water_logs.order_by("date", "created_at")
+
+    writer = csv.writer(_CsvEcho(), lineterminator="\r\n")
+    header = [
+        "record_type",
+        "date",
+        "meal",
+        "food",
+        "quantity_g",
+        "calories",
+        "protein_g",
+        "carbs_g",
+        "fat_g",
+        "fibre_g",
+        "water_ml",
+    ]
+
+    def rows():
+        # The BOM helps Excel open UTF-8 food names correctly.
+        yield "\ufeff"
+        yield writer.writerow(header)
+        for item in items.iterator():
+            nutrition = item.nutrition
+            yield writer.writerow(
+                [
+                    "meal",
+                    item.meal.date.isoformat(),
+                    item.meal.get_meal_type_display(),
+                    item.food_name or item.food.name,
+                    item.quantity_g,
+                    nutrition["calories"],
+                    nutrition["protein_g"],
+                    nutrition["carbs_g"],
+                    nutrition["fat_g"],
+                    nutrition["fibre_g"],
+                    "",
+                ]
+            )
+        for log in water_logs.iterator():
+            yield writer.writerow(
+                [
+                    "water",
+                    log.date.isoformat(),
+                    "",
+                    "Water",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    log.amount_ml,
+                ]
+            )
+
+    response = StreamingHttpResponse(rows(), content_type="text/csv; charset=utf-8")
+    filename = f"nutrilife-diary-{timezone.localdate().isoformat()}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response

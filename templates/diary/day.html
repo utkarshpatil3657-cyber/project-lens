@@ -26,6 +26,9 @@
     </p>
   </div>
   <div class="page-actions">
+    <a class="btn btn--secondary" href="{% url 'diary:export_csv' %}?start={{ date|date:'Y-m-d' }}&end={{ date|date:'Y-m-d' }}">
+      <i class="bi bi-download" aria-hidden="true"></i> Export day
+    </a>
     <a class="btn btn--primary" href="{% url 'diary:add_food' date|date:'Y-m-d' %}">
       <i class="bi bi-plus-lg" aria-hidden="true"></i> Log food
     </a>

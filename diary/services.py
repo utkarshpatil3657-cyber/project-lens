@@ -1,7 +1,8 @@
 from datetime import timedelta
 from decimal import Decimal
+import re
 
-from django.db.models import Count
+from django.db.models import Count, Max, Q
 from django.utils import timezone
 
 from core.utils import percent, percent_raw, to_decimal
@@ -61,6 +62,12 @@ def refresh_daily_summary(user, day):
     meals_logged = (
         Meal.objects.filter(user=user, date=day, items__isnull=False).distinct().count()
     )
+    if not any(totals.values()) and not water and not meals_logged:
+        # Do not leave an empty cached row behind. This also matters during
+        # account deletion, when post-delete signals can otherwise recreate a
+        # summary after Django's collector has already removed it.
+        DailyNutritionSummary.objects.filter(user=user, date=day).delete()
+        return None
     summary, _ = DailyNutritionSummary.objects.update_or_create(
         user=user,
         date=day,
@@ -310,3 +317,112 @@ def suggested_foods(user, meal_type, limit=4):
         .annotate(times_logged=Count("meal_items"))
         .order_by("-times_logged", "name")[:limit]
     )
+
+
+def _split_list(value):
+    return {
+        part.strip().lower()
+        for part in re.split(r"[,;/\n]", value or "")
+        if part.strip()
+    }
+
+
+def _exclude_preferences(queryset, profile):
+    """Drop foods that match the member's free-text allergies or dislikes.
+
+    This is a string-level first step, not a full allergen model. It errs on
+    the side of hiding a food when a term matches its name, aliases or the
+    ``allergens`` field.
+    """
+    allergies = _split_list(profile.allergies)
+    if allergies:
+        condition = Q()
+        for term in allergies:
+            condition |= (
+                Q(allergens__icontains=term)
+                | Q(name__icontains=term)
+                | Q(aliases__icontains=term)
+            )
+        queryset = queryset.exclude(condition)
+
+    disliked = _split_list(profile.disliked_foods)
+    if disliked:
+        condition = Q()
+        for term in disliked:
+            condition |= Q(name__icontains=term) | Q(aliases__icontains=term)
+        queryset = queryset.exclude(condition)
+    return queryset
+
+
+def recent_foods(user, limit=6):
+    """The member's most recently logged foods, newest first."""
+    rows = (
+        MealItem.objects.filter(meal__user=user)
+        .values("food_id")
+        .annotate(last_logged=Max("meal__date"), uses=Count("id"))
+        .order_by("-last_logged", "-uses")[:limit]
+    )
+    ids = [row["food_id"] for row in rows]
+    if not ids:
+        return []
+    foods = {
+        food.pk: food
+        for food in Food.objects.filter(pk__in=ids).select_related("category")
+    }
+    return [foods[pk] for pk in ids if pk in foods]
+
+
+def favourite_food_ids(user):
+    return set(user.favourite_foods.values_list("food_id", flat=True))
+
+
+def recommended_foods(user, meal_type, limit=4, day=None):
+    """Explainable, rule-based suggestions: no model, no medical claims.
+
+    Ranking prefers foods the member already logs at this meal, then saved
+    favourites, then foods whose serving fits the remaining calories. Allergies
+    and disliked foods are removed first.
+    """
+    profile = user.profile
+    day = day or timezone.localdate()
+    queryset = (
+        Food.objects.active()
+        .select_related("category")
+        .suitable_for(profile.dietary_preference)
+    )
+    queryset = _exclude_preferences(queryset, profile)
+
+    consumed = (
+        DailyNutritionSummary.objects.filter(user=user, date=day)
+        .values_list("calories", flat=True)
+        .first()
+        or Decimal("0")
+    )
+    remaining = max(Decimal("0"), Decimal(profile.daily_calorie_goal) - consumed)
+    favourite_ids = favourite_food_ids(user)
+
+    rows = list(
+        queryset.annotate(
+            meal_uses=Count(
+                "meal_items", filter=Q(meal_items__meal__meal_type=meal_type)
+            ),
+            total_uses=Count("meal_items"),
+        )[:200]
+    )
+
+    def value(food):
+        serving_calories = (
+            Decimal(food.calories) * Decimal(food.serving_size_g) / Decimal("100")
+        )
+        points = food.meal_uses * 12 + food.total_uses * 2
+        if food.pk in favourite_ids:
+            points += 30
+        if remaining > 0 and serving_calories <= remaining:
+            points += 15
+        elif remaining <= 0:
+            points -= 10
+        points += float(food.protein_g) / 10
+        return points
+
+    rows.sort(key=lambda food: (-value(food), food.name))
+    return rows[:limit]
