@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -82,7 +83,18 @@ def recipe_detail(request, slug):
 @require_POST
 def toggle_favourite(request, slug):
     recipe = get_object_or_404(Recipe.objects.filter(is_published=True), slug=slug)
-    favourite, created = FavouriteRecipe.objects.get_or_create(user=request.user, recipe=recipe)
+    try:
+        favourite, created = FavouriteRecipe.objects.get_or_create(user=request.user, recipe=recipe)
+    except IntegrityError:
+        # Rapid double-tap on mobile: already exists, treat as remove.
+        FavouriteRecipe.objects.filter(user=request.user, recipe=recipe).delete()
+        messages.info(request, f"Removed {recipe.title} from your saved recipes.")
+        next_url = request.POST.get("next") or ""
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            return redirect(next_url)
+        return redirect(reverse("recipes:detail", args=[slug]))
     if created:
         messages.success(request, f"Saved {recipe.title} to your recipes.")
     else:

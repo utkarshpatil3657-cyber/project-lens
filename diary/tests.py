@@ -162,3 +162,4 @@ class RecentAndRecommendedTests(TestCase):
         self.assertContains(response, "Scan barcode")
         self.assertContains(response, "Suggested for lunch")
         self.assertContains(response, 'data-scan-meal="lunch"')
+        self.assertContains(response, 'data-scan-date="')

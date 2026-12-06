@@ -167,6 +167,7 @@ def get_day(user, day):
     }
 
     remaining = max(0, Decimal(targets["calories"]) - totals["calories"])
+    over_by = max(Decimal("0"), totals["calories"] - Decimal(targets["calories"]))
     macro_energy = (
         totals["protein_g"] * 4 + totals["carbs_g"] * 4 + totals["fat_g"] * 9
     )
@@ -184,6 +185,7 @@ def get_day(user, day):
         "progress": progress,
         "raw": raw,
         "remaining": to_decimal(remaining),
+        "over_by": to_decimal(over_by),
         "macro_share": macro_share,
         "water_logs": WaterLog.objects.filter(user=user, date=day)[:12],
         "profile": profile,
@@ -290,7 +292,7 @@ def get_analytics(user, days=7):
 
 
 def lifetime_stats(user):
-    items = MealItem.objects.filter(meal__user=user)
+    items = MealItem.objects.filter(meal__user=user).select_related("food")
     days = (
         DailyNutritionSummary.objects.filter(user=user, calories__gt=0)
         .values("date")

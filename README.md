@@ -156,6 +156,20 @@ source.
 The scanner needs a secure context (`https://` or `localhost`) to access the
 camera. If the camera is blocked, manual entry and search still work.
 
+## Indian Nutrient Databank (INDB) import
+
+The project includes an idempotent importer for the [Indian Nutrient Databank
+(INDB / IFCT 2017)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-),
+which contains over 1,000 Indian dishes with per-100 g nutrition values.
+
+1. Download `INDB.xlsx` from the INDB GitHub repository.
+2. Install dependencies: `pip install -r requirements.txt`
+3. Run: `python manage.py import_indb --file path/to/INDB.xlsx`
+
+The command matches dishes by name with `update_or_create`, so existing seeded
+foods and barcodes remain intact. Use `--dry-run` to preview without writing,
+and `--limit` to import a subset for testing.
+
 ## Environment Variables
 
 | Variable | Description | Default |

@@ -26,12 +26,13 @@ class FoodAdmin(admin.ModelAdmin):
         "diet_type", "is_estimated", "is_active",
     )
     list_filter = ("category", "diet_type", "is_estimated", "is_active")
-    search_fields = ("name", "description", "category__name")
+    search_fields = ("name", "description", "category__name", "aliases", "barcode", "allergens")
     prepopulated_fields = {"slug": ("name",)}
     list_editable = ("is_active", "is_estimated")
     list_select_related = ("category",)
     fieldsets = (
         ("Identity", {"fields": ("name", "slug", "category", "description", "image")}),
+        ("Barcodes and search", {"fields": ("barcode", "aliases", "allergens")}),
         ("Serving", {"fields": ("serving_label", "serving_size_g")}),
         ("Per 100 g", {"fields": ("calories", "protein_g", "carbs_g", "fat_g", "fibre_g")}),
         ("Diet and source", {"fields": ("diet_type", "source", "is_estimated", "is_active", "created_by")}),

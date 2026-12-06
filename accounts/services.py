@@ -54,12 +54,17 @@ def estimate_targets(profile):
     )
     fibre = int((Decimal(calories) / 1000 * 14).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
+    water_goal_ml = _round_to(
+        max(1500, min(4500, weight * Decimal("35"))), 50
+    )
+
     return {
         "daily_calorie_goal": calories,
         "protein_goal_g": max(40, protein),
         "carb_goal_g": max(50, carbs),
         "fat_goal_g": max(25, fat),
         "fibre_goal_g": max(15, fibre),
+        "water_goal_ml": water_goal_ml,
     }
 
 

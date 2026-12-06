@@ -24,8 +24,8 @@
     <section class="dial-card" aria-labelledby="energy-title">
       <div class="dial" style="--p: {{ progress.calories }}" role="img" aria-label="{{ totals.calories|kcal }} of {{ targets.calories }} calories eaten">
         <div class="dial__content">
-          <span class="dial__value">{{ remaining|kcal }}</span>
-          <span class="dial__label">kcal left</span>
+          <span class="dial__value">{% if over_by > 0 %}+{{ over_by|kcal }}{% else %}{{ remaining|kcal }}{% endif %}</span>
+          <span class="dial__label">{% if over_by > 0 %}kcal over goal{% else %}kcal left{% endif %}</span>
           <span class="dial__raw">{{ raw.calories }}% of goal</span>
         </div>
       </div>

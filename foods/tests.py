@@ -103,6 +103,17 @@ class BarcodeTests(TestCase):
         )
         self.assertIn("meal=breakfast", response.json()["food"]["log_url"])
 
+    def test_barcode_lookup_forwards_date(self):
+        from django.utils import timezone
+        target = timezone.localdate().isoformat()
+        response = self.client.get(
+            reverse("foods:barcode_lookup"),
+            {"barcode": "2000000000017", "meal": "lunch", "date": target},
+        )
+        data = response.json()
+        self.assertTrue(data["found"])
+        self.assertIn(target, data["food"]["log_url"])
+
     def test_invalid_barcode_returns_400(self):
         response = self.client.get(
             reverse("foods:barcode_lookup"), {"barcode": "12"}

@@ -3,6 +3,7 @@ import re
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Count, F
 from django.db.models.functions import Abs
 from django.http import JsonResponse
@@ -13,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from core.utils import today
 
+from diary.services import parse_date
 from .external import lookup_open_food_facts
 from .models import FavouriteFood, Food, FoodCategory
 from .search import suggest as suggest_foods
@@ -26,8 +28,9 @@ SORT_OPTIONS = {
 }
 
 
-def _food_payload(food, meal_type="breakfast"):
-    log_url = reverse("diary:log_food", args=[today().isoformat(), food.slug])
+def _food_payload(food, meal_type="breakfast", day=None):
+    log_date = day or today()
+    log_url = reverse("diary:log_food", args=[log_date.isoformat(), food.slug])
     return {
         "name": food.name,
         "slug": food.slug,
@@ -146,6 +149,8 @@ def barcode_lookup(request):
     if meal_type not in {"breakfast", "lunch", "dinner", "snack"}:
         meal_type = "breakfast"
 
+    day = parse_date(request.GET.get("date"))
+
     food = (
         Food.objects.active()
         .select_related("category")
@@ -157,7 +162,7 @@ def barcode_lookup(request):
             {
                 "found": True,
                 "source": "library",
-                "food": _food_payload(food, meal_type),
+                "food": _food_payload(food, meal_type, day),
             }
         )
 
@@ -169,9 +174,20 @@ def barcode_lookup(request):
 @require_POST
 def toggle_favourite(request, slug):
     food = get_object_or_404(Food.objects.active(), slug=slug)
-    favourite, created = FavouriteFood.objects.get_or_create(
-        user=request.user, food=food
-    )
+    try:
+        favourite, created = FavouriteFood.objects.get_or_create(
+            user=request.user, food=food
+        )
+    except IntegrityError:
+        # Rapid double-tap on mobile: already exists, treat as remove.
+        FavouriteFood.objects.filter(user=request.user, food=food).delete()
+        messages.info(request, f"Removed {food.name} from your favourites.")
+        next_url = request.POST.get("next")
+        if next_url and url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}
+        ):
+            return redirect(next_url)
+        return redirect(food.get_absolute_url())
     if created:
         messages.success(request, f"Saved {food.name} to your favourites.")
     else:

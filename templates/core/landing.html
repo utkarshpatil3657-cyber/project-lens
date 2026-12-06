@@ -1,67 +1,70 @@
 {% extends "base.html" %}
-{% load humanize nutrilife %}
+{% load humanize nutrilife static %}
 
 {% block title %}NutriLife · a food diary for Indian plates{% endblock %}
+{% block body_class %}landing-page{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <div>
-    <h1 class="hero__title">A diary for the food you actually eat.</h1>
+  <div class="hero__text">
+    <div class="hero__badge">
+      <span class="badge">College Capstone · Verified Indian Nutrition</span>
+    </div>
+    <h1 class="hero__title">Track the Indian food you actually eat.</h1>
     <p class="hero__sub">
-      Roti, dal, poha, chai. NutriLife logs them in the portions you eat, scales the nutrition honestly,
-      and shows what is left for the day without turning dinner into a spreadsheet.
+      Roti, dal, poha, chai. NutriLife logs them in the portions you eat,
+      scales the nutrition honestly, and shows what is left for the day —
+      without turning dinner into a spreadsheet.
     </p>
     <div class="hero__actions">
       <a class="btn btn--primary" href="{% url 'accounts:register' %}">
         Start your diary
         <i class="bi bi-arrow-right" aria-hidden="true"></i>
       </a>
-      <a class="btn btn--secondary" href="{% url 'foods:list' %}">Browse the food library</a>
+      <a class="btn btn--secondary" href="{% url 'foods:list' %}">Browse food library</a>
     </div>
-    <p class="hero__note">
-      Evaluating the project? Sign in with <strong>demo</strong> and <strong>nutrilife123</strong>.
-      The demo account has a week of meals and water already logged.
+    <p class="hero__demo">
+      Demo login:
+      <span class="demo-chip"><strong>demo</strong> / <strong>nutrilife123</strong></span>
     </p>
   </div>
 
   <div class="hero__visual">
-    <div class="hero__card">
-      <div class="hero__card-head">
-        <span class="brand__mark" aria-hidden="true"><i class="bi bi-basket"></i></span>
-        <div>
-          <p class="hero__card-title">From the food library</p>
-          <p class="hero__card-sub">{{ food_count }} foods, with sources</p>
+    <div class="hero__collage">
+      <div class="collage__main">
+        <img
+          src="{% static 'img/recipes/landing-hero.jpg' %}"
+          alt="Traditional Indian thali"
+          loading="eager"
+          fetchpriority="high"
+        >
+        <div class="collage__floating-card">
+          <div class="floating-card__head">
+            <span class="progress__label">Today</span>
+            <span class="progress__value">1,420 / 2,000 kcal</span>
+          </div>
+          <div class="progress__bar">
+            <span class="progress__fill" style="width: 71%"></span>
+          </div>
+          <div class="floating-card__macros">
+            <span class="macro-pill macro-pill--protein"><i class="bi bi-circle-fill" aria-hidden="true"></i> Protein 64 g</span>
+            <span class="macro-pill macro-pill--carbs"><i class="bi bi-circle-fill" aria-hidden="true"></i> Carbs 178 g</span>
+            <span class="macro-pill macro-pill--fat"><i class="bi bi-circle-fill" aria-hidden="true"></i> Fat 51 g</span>
+          </div>
+          <p class="floating-card__note">{{ food_count }} verified foods · 6 recipes</p>
         </div>
-        <a class="btn--link ms-auto" href="{% url 'foods:list' %}">Open</a>
       </div>
-
-      <div class="food-list">
-        {% for food in featured_foods|slice:":3" %}
-          <a class="food-row" href="{{ food.get_absolute_url }}" style="text-decoration: none;">
-            <div>
-              <span class="food-row__name">{{ food.name }}</span>
-              <p class="food-row__meta">{{ food.serving_label }}</p>
-            </div>
-            <div class="food-row__figures">
-              <span class="food-row__kcal">{{ food.serving_nutrition.calories|kcal }}<span> kcal</span></span>
-            </div>
-          </a>
-        {% endfor %}
-      </div>
-
-      <div class="hero__figures">
-        <div>
-          <p class="hero__figure-value">{{ food_count }}</p>
-          <p class="hero__figure-label">Foods</p>
-        </div>
-        <div>
-          <p class="hero__figure-value">{{ recipe_count }}</p>
-          <p class="hero__figure-label">Recipes</p>
-        </div>
-        <div>
-          <p class="hero__figure-value">4</p>
-          <p class="hero__figure-label">Meal slots</p>
-        </div>
+      <div class="collage__side">
+        <img
+          src="{% static 'img/recipes/paneer-tikka-salad.jpg' %}"
+          alt="Paneer tikka salad"
+          class="collage__img collage__img--top"
+        >
+        <img
+          src="{% static 'img/recipes/vegetable-poha.jpg' %}"
+          alt="Vegetable poha"
+          class="collage__img collage__img--bottom"
+        >
       </div>
     </div>
   </div>
@@ -70,63 +73,70 @@
 <section class="landing-section">
   <div class="landing-head">
     <div>
-      <h2 class="landing-title">Three screens, one habit</h2>
-      <p class="landing-sub">The diary is the product. Everything else exists to make logging a meal take less than a minute.</p>
+      <h2 class="landing-title">Built for Indian meals</h2>
+      <p class="landing-sub">Four features that make logging a meal take under a minute.</p>
     </div>
   </div>
 
-  <div class="grid-3">
-    <article>
-      <h3 class="section-title">Pick the food</h3>
-      <p class="small muted mt-2">Search 100 g values for dishes you recognise, filtered by your diet. Each entry names its source, so an estimate is never dressed up as a measurement.</p>
+  <div class="feature-grid">
+    <article class="feature-card">
+      <div class="feature__icon"><i class="bi bi-upc-scan"></i></div>
+      <h3 class="feature__title">Cross-browser barcode scanner</h3>
+      <p class="feature__sub">ZXing-C++ WebAssembly ponyfill plus Open Food Facts, so packaged snacks decode on any phone — and never log without your confirmation.</p>
     </article>
-    <article>
-      <h3 class="section-title">Set the portion</h3>
-      <p class="small muted mt-2">Two idlis, one katori, 150 g of paneer. The nutrition preview multiplies before you save, not after.</p>
+    <article class="feature-card">
+      <div class="feature__icon"><i class="bi bi-search"></i></div>
+      <h3 class="feature__title">Smart Indian synonym search</h3>
+      <p class="feature__sub">Chapati finds roti, dahi finds curd, and “panner” still suggests paneer — typo-tolerant, offline, no model guessing.</p>
     </article>
-    <article>
-      <h3 class="section-title">See what is left</h3>
-      <p class="small muted mt-2">One calorie dial, a macro bar, four meal totals and the water you have had. No scores, no streaks to break.</p>
+    <article class="feature-card">
+      <div class="feature__icon"><i class="bi bi-scale"></i></div>
+      <h3 class="feature__title">Live gram/katori scaling</h3>
+      <p class="feature__sub">Two idlis, one katori, 150 g of paneer — the nutrition preview multiplies before you save, never after.</p>
+    </article>
+    <article class="feature-card">
+      <div class="feature__icon"><i class="bi bi-graph-up"></i></div>
+      <h3 class="feature__title">7/14/30-day analytics</h3>
+      <p class="feature__sub">Calorie dial, macro bar, weekly trend and a date-filtered CSV export you can open in Excel.</p>
     </article>
   </div>
 </section>
 
 <section class="landing-section landing-section--tint">
-  <div class="landing-section__inner">
-    <div class="landing-head">
-      <div>
-        <h2 class="landing-title">Foods people actually search for</h2>
-        <p class="landing-sub">A sample from the library. The calorie figure is for one usual serving, scaled from the per-100 g value.</p>
-      </div>
-      <a class="btn btn--secondary section-head__action" href="{% url 'foods:list' %}">See all {{ food_count }} foods</a>
-    </div>
-
-    <div class="food-strip">
-      {% for food in featured_foods %}
-        <a class="food-strip__item" href="{{ food.get_absolute_url }}" style="text-decoration: none; color: inherit;">
-          <span>
-            <span class="food-strip__name d-block">{{ food.name }}</span>
-            <span class="food-strip__meta">{{ food.serving_label }}</span>
-          </span>
-          <span class="food-strip__kcal">{{ food.serving_nutrition.calories|kcal }} kcal</span>
-        </a>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-
-<section class="landing-section">
   <div class="landing-head">
     <div>
       <h2 class="landing-title">Cook something with a number attached</h2>
-      <p class="landing-sub">Six recipes, written for a hostel kitchen or a small home stove. Nutrition is per serving.</p>
+      <p class="landing-sub">{{ recipe_count }} recipes, written for a hostel kitchen or a small home stove. Nutrition is per serving.</p>
     </div>
-    <a class="btn btn--secondary section-head__action" href="{% url 'recipes:list' %}">All recipes</a>
+    <a class="btn btn--secondary section-head__action" href="{% url 'recipes:list' %}">All {{ recipe_count }} recipes</a>
   </div>
 
   <div class="recipe-grid">
     {% for recipe in featured_recipes %}
       <article class="recipe-card">
+        <div class="recipe-card__media">
+          {% if recipe.photo_url %}
+            <a href="{{ recipe.get_absolute_url }}" aria-hidden="true" tabindex="-1">
+              <img src="{{ recipe.photo_url }}" alt="{{ recipe.title }}" width="400" height="300" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+            </a>
+          {% else %}
+            <a class="recipe-card__placeholder" href="{{ recipe.get_absolute_url }}" aria-hidden="true" tabindex="-1">
+              <i class="bi bi-journal-richtext" aria-hidden="true"></i>
+              <span>{{ recipe.title }}</span>
+            </a>
+          {% endif %}
+          {% if user.is_authenticated %}
+            <form class="recipe-card__fav" method="post" action="{% url 'recipes:favourite' recipe.slug %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button class="fav-btn {% if recipe.pk in favourite_ids %}is-saved{% endif %}" type="submit"
+                      aria-label="{% if recipe.pk in favourite_ids %}Remove {{ recipe.title }} from saved recipes{% else %}Save {{ recipe.title }}{% endif %}">
+                <i class="bi {% if recipe.pk in favourite_ids %}bi-bookmark-heart-fill{% else %}bi-bookmark-heart{% endif %}" aria-hidden="true"></i>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
         <div class="recipe-card__body">
           <h3 class="recipe-card__title"><a href="{{ recipe.get_absolute_url }}">{{ recipe.title }}</a></h3>
           <p class="recipe-card__summary">{{ recipe.summary }}</p>
@@ -146,33 +156,86 @@
   </div>
 </section>
 
-<section class="landing-section landing-section--tint">
-  <div class="landing-section__inner">
-    <div class="grid-2">
-      <div>
-        <h2 class="landing-title">What the numbers are, and what they are not</h2>
-        <p class="landing-sub">
-          Published values come from IFCT 2017 or USDA FoodData Central. Home-style dishes are marked as estimates,
-          because a sabzi varies by household. Targets are calculated with the Mifflin-St Jeor equation and are a
-          starting point, not medical advice.
-        </p>
+<section class="landing-section">
+  <div class="landing-head">
+    <div>
+      <h2 class="landing-title">What the numbers are, and what they are not</h2>
+      <p class="landing-sub">Published values, estimation methods, and the open-source libraries behind NutriLife.</p>
+    </div>
+  </div>
+
+  <div class="attribution-grid">
+    <table class="attribution-table">
+      <thead>
+        <tr>
+          <th>Element</th>
+          <th>Source</th>
+          <th>Method</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Food composition</td>
+          <td>INDB / IFCT 2017, USDA FoodData Central</td>
+          <td>Per 100 g values, scaled by portion</td>
+        </tr>
+        <tr>
+          <td>Packaged foods</td>
+          <td>Open Food Facts (community data)</td>
+          <td>Preview only; confirmed before logging</td>
+        </tr>
+        <tr>
+          <td>Calorie target</td>
+          <td>Mifflin-St Jeor equation</td>
+          <td>BMR × activity × goal factor</td>
+        </tr>
+        <tr>
+          <td>Protein target</td>
+          <td>1.6–1.8 g per kg body weight</td>
+          <td>1.6 g/kg maintain, 1.8 g/kg gain</td>
+        </tr>
+        <tr>
+          <td>Water target</td>
+          <td>35 ml per kg body weight</td>
+          <td>Clamped 1,500–4,500 ml, rounded to 50 ml</td>
+        </tr>
+        <tr>
+          <td>Macro split</td>
+          <td>27% fat, protein from weight</td>
+          <td>Carbs take the remaining calories</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="attribution-stack">
+      <div class="attribution-item">
+        <strong>Django 4.2</strong> — Web framework and ORM
       </div>
-      <div class="definition-list">
-        <div class="definition-list__row"><dt>Portion maths</dt><dd>kcal per 100 g × grams ÷ 100</dd></div>
-        <div class="definition-list__row"><dt>Calorie target</dt><dd>Mifflin-St Jeor, activity adjusted</dd></div>
-        <div class="definition-list__row"><dt>Protein target</dt><dd>1.6 g per kg of body weight</dd></div>
-        <div class="definition-list__row"><dt>Water target</dt><dd>35 ml per kg, rounded</dd></div>
+      <div class="attribution-item">
+        <strong>Bootstrap 5.3</strong> — UI components (via CDN)
+      </div>
+      <div class="attribution-item">
+        <strong>Chart.js 4</strong> — Weekly progress charts
+      </div>
+      <div class="attribution-item">
+        <strong>openfoodfacts-python</strong> — Packaged food lookups
+      </div>
+      <div class="attribution-item">
+        <strong>ZXing-C++ (barcode-detector ponyfill)</strong> — Cross-browser barcode scanning
+      </div>
+      <div class="attribution-item">
+        <strong>openpyxl</strong> — INDB spreadsheet import
       </div>
     </div>
   </div>
 </section>
 
-<section class="landing-section">
+<section class="landing-section landing-section--tint">
   <div class="grid-sidebar">
     <div>
       <h2 class="landing-title">Start with tonight's dinner.</h2>
       <p class="landing-sub">Create an account, answer four questions, and the diary is ready. The demo account is there if you only want to look around.</p>
-      <div class="hero__actions">
+      <div class="hero__actions mt-3">
         <a class="btn btn--primary" href="{% url 'accounts:register' %}">Create an account</a>
         <a class="btn btn--secondary" href="{% url 'accounts:login' %}">Sign in to the demo</a>
       </div>

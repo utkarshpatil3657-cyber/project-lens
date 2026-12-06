@@ -1,8 +1,12 @@
 /* Barcode scanner: camera -> nutrition detail -> confirm.
  * The scan directs the user to a nutrition card before anything is logged.
  * Manual entry is always available, and external data is labelled as such.
+ *
+ * Cross-browser: uses native window.BarcodeDetector when available, otherwise
+ * loads the Sec-ant/barcode-detector ponyfill (ZXing-C++ WebAssembly) from a
+ * CDN so Safari, Firefox and older Chromium also get live scanning.
  */
-(function () {
+(async function () {
   "use strict";
 
   const dialog = document.getElementById("scanner-dialog");
@@ -20,6 +24,7 @@
   const lookupUrl = dialog.dataset.scanUrl;
   const searchUrl = dialog.dataset.scanSearchUrl;
   const mealType = dialog.dataset.scanMeal || "breakfast";
+  const scanDate = dialog.dataset.scanDate || "";
 
   const result = dialog.querySelector("[data-scan-result]");
   const resultSource = dialog.querySelector("[data-scan-result-source]");
@@ -39,6 +44,7 @@
   let pollTimer = null;
   let busy = false;
   let torchOn = false;
+  let ponyfillLoading = false;
 
   function setStatus(message, tone) {
     status.textContent = message;
@@ -162,7 +168,9 @@
     busy = true;
     setStatus("Checking the library…");
     try {
-      const response = await fetch(`${lookupUrl}?barcode=${encodeURIComponent(code)}&meal=${encodeURIComponent(mealType)}`, {
+      const params = new URLSearchParams({ barcode: code, meal: mealType });
+      if (scanDate) params.set("date", scanDate);
+      const response = await fetch(`${lookupUrl}?${params.toString()}`, {
         headers: { Accept: "application/json" },
       });
       const data = await response.json();
@@ -187,6 +195,39 @@
     }
   }
 
+  async function getDetector() {
+    if (detector) return detector;
+
+    if (typeof window.BarcodeDetector !== "undefined") {
+      try {
+        detector = new window.BarcodeDetector({
+          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
+        });
+        return detector;
+      } catch (error) {
+        detector = null;
+      }
+    }
+
+    if (!ponyfillLoading) {
+      ponyfillLoading = true;
+      try {
+        const mod = await import("https://fastly.jsdelivr.net/npm/barcode-detector@3/dist/es/ponyfill.min.js");
+        const BarcodeDetectorCls = mod.default || mod.BarcodeDetector;
+        if (BarcodeDetectorCls) {
+          detector = new BarcodeDetectorCls({
+            formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
+          });
+        }
+      } catch (error) {
+        detector = null;
+      } finally {
+        ponyfillLoading = false;
+      }
+    }
+    return detector;
+  }
+
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !video) {
       if (hint) hint.textContent = "Live scanning is not available here. Type the barcode below.";
@@ -197,7 +238,11 @@
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
         audio: false,
       });
       video.srcObject = stream;
@@ -214,17 +259,17 @@
       torchButton.hidden = false;
     }
 
-    if ("BarcodeDetector" in window) {
-      try {
-        detector = new window.BarcodeDetector({
-          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"],
-        });
+    try {
+      detector = await getDetector();
+      if (detector) {
         if (hint) hint.textContent = "Centre the barcode inside the frame.";
         poll();
         return;
       } catch (error) {
         detector = null;
       }
+    } catch (error) {
+      detector = null;
     }
 
     if (hint) hint.textContent = "This browser cannot scan live. Type the barcode below.";

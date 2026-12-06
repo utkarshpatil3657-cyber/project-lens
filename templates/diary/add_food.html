@@ -134,7 +134,7 @@
   {{ total_foods }} food{{ total_foods|pluralize }} shown for your diet preference. Values are per 100 g and scale with the portion you log.
 </p>
 
-<dialog class="scanner" id="scanner-dialog" aria-labelledby="scanner-title" data-scan-url="{% url 'foods:barcode_lookup' %}" data-scan-search-url="{% url 'diary:add_food' date|date:'Y-m-d' %}" data-scan-meal="{{ meal_type }}">
+<dialog class="scanner" id="scanner-dialog" aria-labelledby="scanner-title" data-scan-url="{% url 'foods:barcode_lookup' %}" data-scan-search-url="{% url 'diary:add_food' date|date:'Y-m-d' %}" data-scan-meal="{{ meal_type }}" data-scan-date="{{ date|date:'Y-m-d' }}">
   <div class="scanner__head">
     <h2 class="scanner__title" id="scanner-title">Scan a barcode</h2>
     <div class="scanner__controls">

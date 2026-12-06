@@ -80,6 +80,9 @@ def dashboard(request):
 @login_required
 def diary_day(request, date_str=None):
     day = parse_date(date_str)
+    if day > timezone.localdate():
+        messages.info(request, "That date hasn't happened yet — showing today instead.")
+        return redirect("diary:diary_today")
     data = get_day(request.user, day)
     data["prev_day"] = day - timedelta(days=1)
     data["next_day"] = day + timedelta(days=1)
@@ -92,6 +95,9 @@ def diary_day(request, date_str=None):
 @login_required
 def add_food(request, date_str=None):
     day = parse_date(date_str)
+    if day > timezone.localdate():
+        messages.info(request, "That date hasn't happened yet — showing today instead.")
+        return redirect("diary:add_food")
     meal_type = request.GET.get("meal", "breakfast")
     if meal_type not in MEAL_ORDER:
         meal_type = "breakfast"
